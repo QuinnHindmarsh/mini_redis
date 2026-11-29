@@ -12,6 +12,8 @@
 - To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
 
 ## Progress/current state
+- Single-client blocking PING/PONG server works (tested with nc).
+- Client successfully interacts with the ping/pong server
 
 ## Planned parts
 
