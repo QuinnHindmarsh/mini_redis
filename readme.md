@@ -13,6 +13,7 @@
 
 ## Progress/current state
 - Single-client blocking PING/PONG server works (tested with nc).
+- Client successfully interacts with the ping/pong server
 
 ## Planned parts
 
