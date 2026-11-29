@@ -1,129 +1,127 @@
-# Mini Redis 
+# Mini Redis
 
-## Overview:
-- In memory key-value database server.
+## Overview
+- In-memory key-value database server.
 - Programs can connect over TCP.
 - All programs share one set of key-value pairs.
-- Initally planning on only supporting integers and strings. 
-- Commands are recived and sent as strings. 
-- Clients/server both use ':' to indicate a value is a integer and '$' for string
+- Initially planning on only supporting integers and strings.
+- Commands are received and sent as strings.
+- Clients and server both use ':' to indicate a value is an integer and '$' for a string.
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
-- For a key to be a multi word string qoutes must be used. e.g. SET $"key name" value. The qoutes themselves are not considered part of the key.
+- For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
+- To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
 
 ## Progress/current state
 
-## Planned parts:
+## Planned parts
 
-### 0. Client 
-- A program that opens a TCP connection with the server and sends requests
-- Many clients can be connected at once
+### 0. Client
+- A program that opens a TCP connection with the server and sends requests.
+- Many clients can be connected at once.
 - Used for benchmarking/testing purposes.
 
 ### 1. Server
-- Listens to clients through sockets
-- Accepts connnections from clients, reads requests, sends back replies.
-- When a request is recived, it sends it to a thread pool 
+- Listens to clients through sockets.
+- Accepts connections from clients, reads requests, sends back replies.
+- When a client connects, the connection is sent to the thread pool as a job.
 
-### 2. threadpool
-- Pool of worker threads which take jobs from a queue. Initally a fixed amount 12. 
-- While there are jobs in the queue, workers are woken when possible. Each worker will live for the whole duration of the job. 
-- Once a job is completed, it will take a new job from the queue if one exists, else it will sleep. 
-- Single producer, multiple consumers (SPMC) patten. 
+### 2. Thread pool
+- Pool of worker threads which take jobs from a queue. Initially a fixed size of 12.
+- One job = one client connection. The worker reads a request, executes it and replies, in a loop, until the client disconnects. This keeps each client's replies in order.
+- Limitation: at most 12 clients can be served at once; further connections wait in the queue.
+- While there are jobs in the queue, workers are woken when possible. Each worker will live for the whole duration of the job.
+- Once a job is completed, it will take a new job from the queue if one exists, else it will sleep.
+- Single producer, multiple consumers (SPMC) pattern.
 
 ### 3. Tokeniser/Parser
-- Tokenises the raw string recived by the client, finds the tokens it contains and there matching lexims. If N tokens are expected, the Nth token is all charathers from the n-1th token to the end of the line.
-- e.g. "SET 5 ABC SET 10 DEF" would treat "ABC SET 10 DEF" as one token. 
-- e.g. "GET multiple words" would treat "multiple words" as one token. 
-- Parses the token list to ensure it confirms with the grammer rules (including type checking).
+- Tokenises the raw string received from the client, finds the tokens it contains and their matching lexemes. If N tokens are expected, the Nth token is all characters from the (N-1)th token to the end of the line.
+- e.g. `SET :5 $ABC SET 10 DEF` would treat `ABC SET 10 DEF` as one token.
+- e.g. `GET $multiple words` would treat `multiple words` as one token.
+- Parses the token list to ensure it conforms to the grammar rules (including type checking).
 
+### 4. Execute
+- Receives a command from the parser, interacts with the store to complete it.
+- Requests an operation from the store, then passes the result to the server.
 
+### 5. Store
+- Map containing the data, split into 32 shards, each with its own lock.
+- Each shard owns its own SPSC (single producer, single consumer) queue for the AOF writer. While a thread holds the shard lock, it adds a job to the SPSC queue, as this ensures consistent ordering.
 
-### 4. execute
-- Recives a command from the parser, interacts with the storage to complete it.
-- Requests an operation from store, then passes this to the server. 
+### 6. AOF writer (Append Only File writer)
+- Records write operations for logging/recovery purposes.
+- One AOF writer consumes from all 32 shards' SPSC queues.
 
-### 5. store
-- Map containg the data, split into 32 shards. Each with there own lock. 
-- Each shard owns its own SPSC (single producer, single consudmer) queue for the AOF writer. While a thread holds the shard lock, it adds a job to the SPSC queue, as this ensures consistant ordering. 
-
-### 6. AOF writer (Append Only File writer
-- Records write operations for logging/recovery purposes. 
-- One AOF writer consumes from all 32 shards SPSC shards.
-
-## Planned API: 
+## Planned API
 
 ### PING -> +PONG
-- Used to establish/confirm connection with the server. 
+- Used to establish/confirm connection with the server.
 
-### SET key value -> +OK, or -ERR if value doesn't match type (SET a abc int)
-- If 'key' exists, it overwrites its value to 'value'
-- If 'key' does not exist, it creates it with the value 'value'
-- Type is not looked at when overwritng, a key with a value of string can be replaced with a int.
-- If value starts with : it treated as a int, if it starts with $ it is treated as a string. 
-
+### SET key value -> +OK
+- If 'key' exists, it overwrites its value with 'value'.
+- If 'key' does not exist, it creates it with the value 'value'.
+- Type is not looked at when overwriting; a key with a string value can be replaced with an int.
+- If value starts with ':' it is treated as an int; if it starts with '$' it is treated as a string.
 
 ### GET key -> :1 for an int, $hello for a string, _ if missing
 
-
-### DEL key -> :1 if it existed, else :0 
-
+### DEL key -> :1 if it existed, else :0
 
 ### EXISTS key -> :1 or :0
 
-
 ### TYPE key -> +int, +string, or _ if missing
-
 
 ### INCR key -> :new_value, -ERR
 - Increments the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of 1.
-- If value of key is non-numeric it returns -ERR 
+- If the value of key is non-numeric it returns -ERR.
 
 ### DECR key -> :new_value, -ERR
-- decrements the value of 'key' by one if it exists and the value is numeric.
+- Decrements the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of -1.
-- If value of key is non-numeric it returns -ERR 
+- If the value of key is non-numeric it returns -ERR.
 
+### API clarification
+- All commands can return -ERR if the number of arguments is incorrect or a type does not match.
+- e.g. `GET :abc` or `SET $abc`
 
-## example use
+## Example use
 ```c++
-ping() // PONG
-set(":1", "$abc") // +OK
-set(":1", ":1") //+OK
-set("$a", "$2")//+OK
-set("$\"multiple words\"", ":3")//+OK
+ping()                          // +PONG
+set(":1", "$abc")               // +OK
+set(":1", ":1")                 // +OK
+set("$a", "$2")                 // +OK
+set("$\"multiple words\"", ":3") // +OK
 
-get(":1") // :1
-get("$a") // $2
-get("$abc") // _
+get(":1")    // :1
+get("$a")    // $2
+get("$abc")  // _
 
-del("$ABC")//:0
-del("$a") // :1
-
+del("$ABC")  // :0
+del("$a")    // :1
 
 exists("$a") // :0
 exists(":1") // :1
 
-type(":10") // +INT
-type("$a") // _
-type("$multiple words") // :3 (See 3. lexer/parser if you are confused why this works)/ 
+type(":1")   // +int
+type("$a")   // _
+type("$multiple words") // +int (see 3. Tokeniser/Parser if you are confused why this works)
 
-incr(":1") // -ERR
-set(":2", ":2")
-incr(":2") // :3
-incr(":4") // :1
+set(":2", ":2") // +OK
+incr(":2")   // :3
+incr(":3")   // :1
+set(":4", "$4") // +OK
+incr(":4")   // -ERR
 
-decr("$5") // :-1
-decr(":2") // :2 
+decr("$a")   // :-1
+decr(":2")   // :2
 
-set("$3") // -ERR
-set("$4", ":abc") // -ERR
-
+set("$3")        // -ERR
+set("$a", ":abc") // -ERR
 ```
 
-
-## streach goals
-- Continous/circular hashing to dynamically adjust the number of shards.
-- Develop and use my own lock free job queue for threadpool. 
+## Stretch goals
+- Consistent/circular hashing to dynamically adjust the number of shards.
+- Develop and use my own lock-free job queue for the thread pool.
+- Change jobs from one per connection to one per request, so more than 12 clients can be served at once. This needs per-connection ordering, since two requests from the same client could run on different workers and reply out of order.
 - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
 - Support for more types.
