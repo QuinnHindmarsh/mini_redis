@@ -1,7 +1,7 @@
 
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <unistd.h>
+#include <sys/socket.h> // socket, connect, send, recv
+#include <netinet/in.h> // sockaddr_in, htons
+#include <unistd.h>     // close
 #include <cstdio>
 #include <iostream>
 #include <array>
@@ -39,7 +39,7 @@ int main()
         return -1;
     }
 
-        if (listen(listen_fd, SOMAXCONN) == -1)
+    if (listen(listen_fd, SOMAXCONN) == -1)
     {
         perror("listen");
         return -1;
@@ -77,7 +77,7 @@ int main()
             continue;
         }
 
-        if (send(client_fd, reply.data(), reply.size(), 0) == -1)
+        if (send(client_fd, reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
         {
             perror("send");
             break;
