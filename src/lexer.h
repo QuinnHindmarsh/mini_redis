@@ -1,8 +1,8 @@
 #pragma once
 #include "types/token.h"
 
-#include <string> // std::string
-#include <vector> // std::vector
+#include <string>
+#include <vector>
 
 class Lexer
 {

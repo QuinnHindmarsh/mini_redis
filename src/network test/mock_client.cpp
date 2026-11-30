@@ -2,11 +2,11 @@
 #include <netinet/in.h> // sockaddr_in, htons
 #include <sys/socket.h> // socket, connect, send, recv
 
-#include <array>       // std::array
+#include <array>
 #include <cstddef>     // std::size_t
 #include <cstdio>      // perror
 #include <iostream>    // std::cout
-#include <string_view> // std::string_view
+#include <string_view>
 
 int main()
 {

@@ -3,7 +3,7 @@
 #include "thread_pool.h"
 
 #include <cstdint> // uint16_t
-#include <string>  // std::string
+#include <string>
 
 class Server
 {

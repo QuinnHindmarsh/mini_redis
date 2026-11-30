@@ -2,7 +2,7 @@
 #include "store.h"
 #include "types/command.h"
 
-#include <string> // std::string
+#include <string>
 
 namespace executor
 {

@@ -2,7 +2,7 @@
 #include "types/command.h"
 #include "types/token.h"
 
-#include <vector> // std::vector
+#include <vector>
 
 class Parser
 {

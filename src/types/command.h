@@ -2,7 +2,7 @@
 #include "keyword.h"
 #include "value.h"
 
-#include <vector> // std::vector
+#include <vector>
 
 struct Command
 {

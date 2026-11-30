@@ -5,7 +5,7 @@
 #include <mutex>              // std::mutex
 #include <queue>              // std::queue. TODO: replace with my own RB
 #include <thread>             // std::thread
-#include <vector>             // std::vector
+#include <vector>
 
 class Thread_pool
 {

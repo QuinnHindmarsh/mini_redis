@@ -1,4 +1,7 @@
 #include "store.h"
+#include "types/value.h" // Value, Value_or_null, Value_util
+
+#include <unordered_map>
 
 Value_or_null Store::get(Value key)
 {
