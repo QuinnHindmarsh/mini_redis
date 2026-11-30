@@ -60,8 +60,6 @@ mini_redis/
 
 ## General design decisions
 - For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
-    - There is an exception to this, see Tokeniser/Parser. However, best practice is to still use qoutes even when not necisary 
-- To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
 - Keys are typed, $1 and :1 are different keys.
 
 ## Planned parts
@@ -85,9 +83,7 @@ mini_redis/
 - Single producer, multiple consumers (SPMC) pattern.
 
 ### 3. Tokeniser/Parser
-- Tokenises the raw string received from the client, finds the tokens it contains and their matching lexemes. If N tokens are expected, the Nth token is all characters from the (N-1)th token to the end of the line.
-- e.g. `SET :5 $ABC SET 10 DEF` would treat `ABC SET 10 DEF` as one token.
-- e.g. `GET $multiple words` would treat `multiple words` as one token.
+- Tokenises the raw string received from the client, finds the tokens it contains and their matching lexemes. 
 - Parses the token list to ensure it conforms to the grammar rules (including type checking).
 
 ### 4. Execute
@@ -155,7 +151,7 @@ exists(":1") // :1
 
 type(":1")   // +int
 type("$a")   // _
-type("$multiple words") // +int (see 3. Tokeniser/Parser if you are confused why this works)
+type("$\"multiple words\"") 
 
 set(":2", ":2") // +OK
 incr(":2")   // :3
@@ -168,6 +164,8 @@ decr(":2")   // :2
 
 set("$3")        // -ERR
 set("$a", ":abc") // -ERR
+get("$a", ":abc") // -ERR
+
 ```
 
 ## Stretch goals
