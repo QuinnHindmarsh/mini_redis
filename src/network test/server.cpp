@@ -2,7 +2,7 @@
 #include <sys/socket.h> // socket, connect, send, recv
 #include <netinet/in.h> // sockaddr_in, htons
 #include <unistd.h>     // close
-#include <cstdio>
+#include <cstdio>       // perror()
 #include <iostream>
 #include <array>
 #include <string_view>
