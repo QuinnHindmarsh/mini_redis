@@ -48,17 +48,17 @@ namespace Value_util
             }
         }};
 
-    std::string to_stirng(const Value &v)
+    inline std::string to_string(const Value &v)
     {
         return std::visit(to_string_lambda, v);
     }
 
-    std::string to_string(const Value_or_null &v)
+    inline std::string to_string(const Value_or_null &v)
     {
         return std::visit(to_string_lambda, v);
     }
 
-    Value_or_null value_to_value_or_null(Value v)
+    inline Value_or_null value_to_value_or_null(Value v)
     {
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
