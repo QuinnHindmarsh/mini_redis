@@ -7,11 +7,11 @@
 #include <unistd.h>     // close
 
 #include <array>
-#include <cerrno>       // errno
-#include <cstddef>      // std::size_t
-#include <cstdint>      // uint16_t
-#include <cstdio>       // perror
-#include <iostream>     // std::cout (debugging)
+#include <cerrno>   // errno
+#include <cstddef>  // std::size_t
+#include <cstdint>  // uint16_t
+#include <cstdio>   // perror
+#include <iostream> // std::cout (debugging)
 #include <string>
 #include <string_view>
 #include <system_error> // std::system_error, std::generic_category
@@ -68,6 +68,8 @@ void Server::handle_client(int client_fd, [[maybe_unused]] Store &store)
             break;
         }
     }
+
+    close(client_fd);
 }
 
 void Server::initialise_listener(uint16_t port)
