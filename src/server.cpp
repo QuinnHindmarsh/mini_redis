@@ -1,0 +1,110 @@
+#include <sys/socket.h> // socket, connect, send, recv
+#include <netinet/in.h> // sockaddr_in, htons
+#include <unistd.h>     // close
+#include <system_error> // std::system_error
+#include <cstdint>
+#include <cerrno>
+#include <array>
+#include <iostream> // for debuging purposes
+#include "store.h"
+#include "thread_pool.h"
+#include "server.h"
+
+Server::Server(uint16_t port, Thread_pool &pool, Store &store)
+    : m_pool(pool), m_store(store)
+{
+    initialise_listener(port);
+}
+
+Server::~Server()
+{
+    if (m_listen_fd != -1)
+    {
+        close(m_listen_fd);
+    }
+}
+
+[[noreturn]] void Server::throw_error(std::string s)
+{
+    int err = errno;
+    if (m_listen_fd != -1)
+    {
+        close(m_listen_fd);
+    }
+    throw std::system_error(err, std::generic_category(), s);
+}
+// main event loop, one for each client. controls the flow of the program
+void Server::handle_client(int client_fd, [[maybe_unused]] Store &store)
+{
+    std::array<char, 1024> buffer{};
+    constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
+    while (true)
+    {
+        ssize_t bytes_read = recv(client_fd, buffer.data(), buffer.size(), 0);
+        if (bytes_read == 0)
+        {
+            std::cout << "client disconected" << '\n';
+            break;
+        }
+        else if (bytes_read == -1)
+        {
+            perror("recv");
+            break;
+        }
+
+        std::string_view client_message{buffer.data(), static_cast<std::size_t>(bytes_read)};
+        std::cout << client_message << '\n';
+
+        if (send(client_fd, reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
+        {
+            perror("send");
+
+            break;
+        }
+    }
+}
+
+void Server::initialise_listener(uint16_t port)
+{
+    if (m_listen_fd != -1)
+    {
+        close(m_listen_fd);
+    }
+
+    // AF_INET = IPV4, SOCK_STEAM = TCP
+    m_listen_fd = socket(AF_INET, SOCK_STREAM, 0); // creates socket, returns FD, -1 if fails
+    if (m_listen_fd == -1)
+    {
+        throw_error("socket");
+    }
+
+    sockaddr_in server_address{};
+    server_address.sin_family = AF_INET; // ipv4
+    // htons = host-to-network-short
+    // htonl = host to network long
+    // both just ensures endinanness is correct (e.g. converts to big-endian)
+    server_address.sin_port = htons(port);
+    server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (WIFI, localhost, ethernet etc..)
+
+    constexpr int one{1};
+    // sets socket options
+    //  SOL_SOCKET = socket level
+    //  SO_REUSEADR = general settings. Time wait fix
+    if (setsockopt(m_listen_fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
+    {
+        throw_error("set socket option ");
+    }
+
+    // connects the address to the socket
+    if (bind(m_listen_fd, reinterpret_cast<sockaddr *>(&server_address), sizeof(server_address)) == -1)
+    {
+        throw_error("bind");
+    }
+    // listen opens up the socket to clients - if a client connects before accept(listen_fd) then it is added to a queue
+    // the oldest client is then taken when accept() is called/accept blocks until a new client joins
+    // SOMAXCONN - allows the waiting queue to contain the max amount of clients in the backlog.
+    if (listen(m_listen_fd, SOMAXCONN) == -1)
+    {
+        throw_error("listen");
+    }
+}
