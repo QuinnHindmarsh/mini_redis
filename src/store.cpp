@@ -10,7 +10,7 @@ Value_or_null Store::get(Value key)
     {
         return Value_or_null{};
     }
-    return Value_util::value_to_value_or_null(it->second);
+    return Value_util::value_to_value_or_null(itr->second);
 }
 
 void Store::set(Value key, Value val)
