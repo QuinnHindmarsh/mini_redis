@@ -26,6 +26,7 @@
     - [ ] parser.cpp
     - [x] execute.cpp
     - [x] store.cpp 
+- error handling will be delt with after the basics work.
 
 ## code structure 
 ```
@@ -61,6 +62,9 @@ mini_redis/
 ## General design decisions
 - For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
 - Keys are typed, $1 and :1 are different keys.
+- Keywords are not case sensative. Values are.
+    - i.e.GET abc = get abc
+    - GET ABC != GET ABC 
 
 ## Planned parts
 
