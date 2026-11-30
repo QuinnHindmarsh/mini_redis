@@ -26,7 +26,7 @@ namespace Parser
                 throw("Parser error");
             }
 
-            for (int i = 1; i < tokens.size(); ++i)
+            for (size_t i = 1; i < tokens.size(); ++i)
             {
                 if (!std::holds_alternative<Value>(tokens[0]))
                 {
@@ -56,7 +56,7 @@ namespace Parser
 
         confirm_num_args(tokens, num_args);
 
-        for (int i{1}; i < tokens.size(); ++i)
+        for (size_t i{1}; i < tokens.size(); ++i)
         {
             cmd.args.push_back(std::get<Value>(tokens[i]));
         }

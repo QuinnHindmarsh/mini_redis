@@ -4,6 +4,7 @@
 #include <utility> // std::to_underlying()
 #include <string_view>
 #include <optional>
+#include <string>
 #include <algorithm> // std::ranges::transform
 #include <cctype>    // std::toupper
 
@@ -25,7 +26,7 @@ namespace Keyword_util
     static_assert(arg_count.size() == std::to_underlying(Keyword::num_keywords));
     static_assert(names.size() == std::to_underlying(Keyword::num_keywords));
 
-    std::optional<Keyword> from_string_optional(std::string_view s)
+    std::optional<Keyword> from_string_optional(std::string s)
     {
 
         std::ranges::transform(s, s.begin(), [](unsigned char c)

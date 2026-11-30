@@ -38,16 +38,17 @@ namespace Lexer
                 }
 
                 int digit = c - '0';
-                switch (positive)
+
+                if (positive)
                 {
-                case true:
                     if (cur_num > (std::numeric_limits<int64_t>::max() - digit) / 10)
                     {
                         throw("lexer error");
                     }
-                    break;
-                case false:
-                    if (ans < (std::numeric_limits<int64_t>::min() + digit) / 10)
+                }
+                else
+                {
+                    if (cur_num < (std::numeric_limits<int64_t>::min() + digit) / 10)
                     {
                         throw("lexer error");
                     }
@@ -78,7 +79,8 @@ namespace Lexer
 
         Token make_keyword_token(std::string_view s)
         {
-            std::optional<Keyword> result = Keyword_util::from_string_optional(s);
+            std::string new_s{s};
+            std::optional<Keyword> result = Keyword_util::from_string_optional(new_s);
             if (!result.has_value())
             {
                 throw("lexer error");
