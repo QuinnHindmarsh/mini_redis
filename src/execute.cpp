@@ -1,0 +1,30 @@
+#include "execute.h"
+#include "store.h"
+#include "types/command.h"
+#include "types/keyword.h"
+#include "types/value.h" // Value_or_null, Value_util::to_string
+
+#include <string>
+
+namespace executor
+{
+
+    std::string execute(const Command &cmd, Store &store)
+    {
+
+        switch (cmd.keyword)
+        {
+        case Keyword::set:
+            store.set(cmd.args[0], cmd.args[1]);
+            return "+OK";
+        case Keyword::get:
+            return Value_util::to_string(store.get(cmd.args[0]));
+
+        case Keyword::num_keywords:
+            [[fallthrough]];
+        default:
+            throw("Case not implemented yet - execute.cpp");
+        };
+    }
+
+}
