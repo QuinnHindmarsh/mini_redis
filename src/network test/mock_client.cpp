@@ -40,11 +40,16 @@ int main()
 
     std::array<char, 1024> buffer{};
     ssize_t bytes_read = recv(sender_fd, buffer.data(), buffer.size(), 0);
-    if (bytes_read == 0){
+    if (bytes_read == 0)
+    {
         std::cout << "No response" << '\n';
-    } else if(bytes_read == -1){
-        perror("recv"); 
-    } else{
+    }
+    else if (bytes_read == -1)
+    {
+        perror("recv");
+    }
+    else
+    {
         std::string_view server_message{buffer.data(), static_cast<std::size_t>(bytes_read)};
         std::cout << server_message << '\n';
     }
