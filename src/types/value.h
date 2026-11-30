@@ -30,21 +30,21 @@ namespace Value_util
         {
             using T = std::decay_t<decltype(x)>;
 
-            if constexpr (std::is_same_v < T, std::monostate)
+            if constexpr (std::is_same_v<T, std::monostate>)
             {
-                return "_"
+                return "_";
             }
-            else if constexpr (std::is_same_v < T, std::string)
+            else if constexpr (std::is_same_v<T, std::string>)
             {
                 return "$" + x;
             }
-            else if constexpr (std::is_same_v < T, int64_t)
+            else if constexpr (std::is_same_v<T, int64_t>)
             {
                 return ":" + std::to_string(x);
             }
             else
             {
-                throw("unhandled type in value")
+                throw("unhandled type in value");
             }
         }};
 
