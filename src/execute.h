@@ -2,8 +2,8 @@
 #include <string>
 #include "types.h"
 #include "store.h"
-class execute
+
+namespace executor
 {
-public:
-    std::string execute_command(const Command &cmd, Store &store);
-};
+    std::string execute(const Command &cmd, Store &store);
+}
