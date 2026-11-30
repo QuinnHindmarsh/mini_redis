@@ -1,8 +1,8 @@
-#include <cstdint>
-
 #include "server.h"
 #include "store.h"
 #include "thread_pool.h"
+
+#include <cstdint> // uint16_t
 
 int main()
 {

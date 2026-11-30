@@ -1,7 +1,8 @@
 #pragma once
-#include <variant>
-#include <cstdint>
-#include <string>
+#include <cstdint>     // int64_t
+#include <string>      // std::string, std::to_string
+#include <type_traits> // std::is_same_v, std::decay_t
+#include <variant>     // std::variant, std::monostate, std::visit
 
 using Value = std::variant<int64_t, std::string>;
 

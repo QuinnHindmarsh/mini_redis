@@ -1,14 +1,16 @@
-#include <sys/socket.h> // socket, connect, send, recv
-#include <netinet/in.h> // sockaddr_in, htons
-#include <unistd.h>     // close
-#include <system_error> // std::system_error
-#include <cstdint>
-#include <cerrno>
-#include <array>
-#include <iostream> // for debuging purposes
-#include "store.h"
-#include "thread_pool.h"
 #include "server.h"
+
+#include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
+#include <sys/socket.h> // socket, setsockopt, bind, listen, recv, send
+#include <unistd.h>     // close
+
+#include <array>        // std::array
+#include <cerrno>       // errno
+#include <cstddef>      // std::size_t
+#include <cstdio>       // perror
+#include <iostream>     // std::cout (debugging)
+#include <string_view>  // std::string_view
+#include <system_error> // std::system_error, std::generic_category
 
 Server::Server(uint16_t port, Thread_pool &pool, Store &store)
     : m_pool(pool), m_store(store)

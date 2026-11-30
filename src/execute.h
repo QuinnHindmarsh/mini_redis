@@ -1,7 +1,8 @@
 #pragma once
-#include <string>
-#include "types.h"
 #include "store.h"
+#include "types/command.h"
+
+#include <string> // std::string
 
 namespace executor
 {

@@ -1,11 +1,12 @@
-
-#include <sys/socket.h> // socket, connect, send, recv
-#include <netinet/in.h> // sockaddr_in, htons
+#include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, send, recv
 #include <unistd.h>     // close
-#include <cstdio>       // perror()
-#include <iostream>
-#include <array>
-#include <string_view>
+
+#include <array>       // std::array
+#include <cstddef>     // std::size_t
+#include <cstdio>      // perror
+#include <iostream>    // std::cout
+#include <string_view> // std::string_view
 
 int main()
 {

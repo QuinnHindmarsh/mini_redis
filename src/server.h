@@ -1,9 +1,10 @@
 #pragma once
-#include <cstdint>
-#include <string_view>
-
 #include "store.h"
 #include "thread_pool.h"
+
+#include <cstdint> // uint16_t
+#include <string>  // std::string
+
 class Server
 {
 public:

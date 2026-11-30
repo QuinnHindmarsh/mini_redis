@@ -1,8 +1,8 @@
 #pragma once
-#include <vector>
-
 #include "keyword.h"
 #include "value.h"
+
+#include <vector> // std::vector
 
 struct Command
 {

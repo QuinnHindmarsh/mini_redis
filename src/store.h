@@ -1,7 +1,7 @@
 #pragma once
-#include <unordered_map> //TODO: replace with my own open_map
+#include "types/value.h"
 
-#include "types.h"
+#include <unordered_map> // std::unordered_map. TODO: replace with my own open_map
 
 class Store
 {

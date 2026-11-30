@@ -1,11 +1,12 @@
 #pragma once
-#include <cstddef>    //size_t
-#include <functional> // std::function
-#include <vector>
-#include <queue> // TODO: replace with my own RB
-#include <thread>
-#include <condition_variable>
-#include <mutex>
+#include <condition_variable> // std::condition_variable
+#include <cstddef>            // size_t
+#include <functional>         // std::function
+#include <mutex>              // std::mutex
+#include <queue>              // std::queue. TODO: replace with my own RB
+#include <thread>             // std::thread
+#include <vector>             // std::vector
+
 class Thread_pool
 {
 public:

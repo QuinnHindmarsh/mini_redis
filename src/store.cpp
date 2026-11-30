@@ -1,7 +1,3 @@
-#include <unordered_map>
-#include <variant> //std::visit
-
-#include "types.h"
 #include "store.h"
 
 Value_or_null Store::get(Value key)

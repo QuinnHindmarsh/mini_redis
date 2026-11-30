@@ -1,6 +1,8 @@
 #pragma once
-#include "types.h"
-#include "vector"
+#include "types/command.h"
+#include "types/token.h"
+
+#include <vector> // std::vector
 
 class Parser
 {
