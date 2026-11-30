@@ -8,14 +8,18 @@
 - Commands are received and sent as strings.
 - Clients and server both use ':' to indicate a value is an integer and '$' for a string.
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
-- For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
-- To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
 
 ## Progress/current state
 - Single-client blocking PING/PONG server works (tested with nc).
 - Client successfully interacts with the ping/pong server
 - Initial headers required to support SET/GET implemented. No implementaiton yet. No AOFwriter header yet, this will be added later.
- 
+
+## General design decisions
+- For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
+    - There is an exception to this, see Tokeniser/Parser. However, best practice is to still use qoutes even when not necisary 
+- To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
+- Keys are typed, $1 and :1 are different keys.
+
 ## Planned parts
 
 ### 0. Client

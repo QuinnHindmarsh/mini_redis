@@ -19,6 +19,7 @@ template <typename V>
 using with_null_t = typename with_null<V>::type;
 
 // Implicitly inlines the Value variant. Automatically updates when new types are added to Value.
+// Value_or_null v{} will initalise to monostate which represents null
 using Value_or_null = with_null_t<Value>;
 
 enum class Keyword
