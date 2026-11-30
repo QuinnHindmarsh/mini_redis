@@ -10,14 +10,15 @@
 class Thread_pool
 {
 public:
-    explicit Thread_pool(size_t thread_count = 12);
-    ~Thread_pool();
+    // TODO: stubbing out temporarially to get compiling
+    explicit Thread_pool(size_t [[maybe_unused]] thread_count = 12) {};
+    ~Thread_pool() = delete;
 
-    Thread_pool(Thread_pool &other);
-    Thread_pool &operator=(const Thread_pool &other);
+    Thread_pool(Thread_pool const &other) = delete;
+    Thread_pool &operator=(const Thread_pool &other) = delete;
 
-    Thread_pool(Thread_pool &&other);
-    Thread_pool &operator=(Thread_pool &&other);
+    Thread_pool(Thread_pool &&other) = delete;
+    Thread_pool &operator=(Thread_pool &&other) = delete;
 
     void submit(std::function<void()> job);
 
