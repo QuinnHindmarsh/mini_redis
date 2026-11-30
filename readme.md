@@ -22,8 +22,8 @@
     - [ ] main.cpp 
     - [x] server.cpp
     - [ ] thread_pool.cpp
-    - [ ] tokeniser.cpp
-    - [ ] parser.cpp
+    - [x] tokeniser.cpp
+    - [x] parser.cpp
     - [x] execute.cpp
     - [x] store.cpp 
 - error handling will be delt with after the basics work.
