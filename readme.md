@@ -25,8 +25,37 @@
     - [ ] tokeniser.cpp
     - [ ] parser.cpp
     - [x] execute.cpp
-    - [x] store.cpp
-    
+    - [x] store.cpp 
+
+## code structure 
+```
+mini_redis/
+├── .gitignore
+├── readme.md
+└── src/
+    ├── core/
+    │   └── main.cpp
+    ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
+    │   ├── mock_client.cpp
+    │   └── mock_server.cpp
+    ├── net/ - Directly dealing with the client
+    │   ├── server.cpp
+    │   ├── server.h
+    │   └── thread_pool.h
+    ├── protocol/ - Structure/syntax of the commands
+    │   ├── lexer.h
+    │   └── parser.h
+    ├── store/ - Response for the main in memory storage
+    │   ├── execute.cpp
+    │   ├── execute.h
+    │   ├── store.cpp
+    │   └── store.h
+    └── types/ - Custom types used throughout the project.
+        ├── command.h
+        ├── keyword.h
+        ├── token.h
+        └── value.h
+```
 
 
 ## General design decisions

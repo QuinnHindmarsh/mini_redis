@@ -1,5 +1,5 @@
 #include "server.h"
-#include "store.h"
+#include "../store/store.h"
 #include "thread_pool.h"
 
 #include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY

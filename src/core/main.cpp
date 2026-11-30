@@ -1,6 +1,6 @@
-#include "server.h"
-#include "store.h"
-#include "thread_pool.h"
+#include "../net/server.h"
+#include "../net/thread_pool.h"
+#include "../store/store.h"
 
 #include <cstdint> // uint16_t
 

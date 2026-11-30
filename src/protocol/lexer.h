@@ -1,5 +1,5 @@
 #pragma once
-#include "types/token.h"
+#include "../types/token.h"
 
 #include <string>
 #include <vector>

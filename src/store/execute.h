@@ -1,6 +1,6 @@
 #pragma once
+#include "../types/command.h"
 #include "store.h"
-#include "types/command.h"
 
 #include <string>
 
