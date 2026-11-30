@@ -10,23 +10,23 @@
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
 
 ## Progress/current state
-### Understanding the basics of stockets: 
+### Understanding the basics of sockets: 
 #### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
 - Client successfully interacts with the ping/pong server
 
-### Getting a worker set/get to work end to end, ignoring concurancy and AOFwriter
+### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
 #### Completed
 - Initial headers for each file.
 - Initial implementations for:
     - [ ] main.cpp 
     - [x] server.cpp
     - [ ] thread_pool.cpp
-    - [x] tokeniser.cpp
+    - [x] lexer.cpp
     - [x] parser.cpp
     - [x] execute.cpp
     - [x] store.cpp 
-- error handling will be delt with after the basics work.
+- error handling will be dealt with after the basics work.
 
 ## code structure 
 ```
@@ -44,9 +44,11 @@ mini_redis/
     │   ├── server.h
     │   └── thread_pool.h
     ├── protocol/ - Structure/syntax of the commands
+    │   ├── lexer.cpp
     │   ├── lexer.h
+    │   ├── parser.cpp
     │   └── parser.h
-    ├── store/ - Response for the main in memory storage
+    ├── store/ - Responsible for the main in-memory storage
     │   ├── execute.cpp
     │   ├── execute.h
     │   ├── store.cpp
@@ -62,9 +64,9 @@ mini_redis/
 ## General design decisions
 - For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
 - Keys are typed, $1 and :1 are different keys.
-- Keywords are not case sensative. Values are.
+- Keywords are not case sensitive. Values are.
     - i.e.GET abc = get abc
-    - GET ABC != GET ABC 
+    - GET ABC != GET abc 
 
 ## Planned parts
 
