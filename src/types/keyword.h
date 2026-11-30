@@ -13,7 +13,7 @@ enum class Keyword : size_t
 namespace Keyword_util
 {
 
-    constexpr std::array<int, 2> arg_count{/* set */ 2, /*get */ 1}; // excludes num_keywords
+    constexpr std::array<size_t, 2> arg_count{/* set */ 2, /*get */ 1}; // excludes num_keywords
 
     // Enforces it is updated when a new keyword is added.
     // arg_count[i] is the amount of args for the ith keyword in Keyword. Order matters.

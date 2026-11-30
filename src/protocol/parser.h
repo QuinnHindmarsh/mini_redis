@@ -2,12 +2,12 @@
 #include "../types/command.h"
 #include "../types/token.h"
 
-#include <vector>
+#include <span>
 
-class Parser
+
+
+namespace Parser
 {
-public:
-    Command parse(std::vector<Token> tokens);
-
+    Command parse(std::span<const Token> tokens);
 
 };
