@@ -2,6 +2,10 @@
 #include <array>
 #include <cstddef> // size_t
 #include <utility> // std::to_underlying()
+#include <string_view>
+#include <optional>
+#include <algorithm> // std::ranges::transform
+#include <cctype>    // std::toupper
 
 enum class Keyword : size_t
 {
@@ -14,8 +18,26 @@ namespace Keyword_util
 {
 
     constexpr std::array<size_t, 2> arg_count{/* set */ 2, /*get */ 1}; // excludes num_keywords
+    constexpr std::array<std::string_view, 2> names{/* set */ "SET", /* get */ "GET"};
 
-    // Enforces it is updated when a new keyword is added.
+    // Enforces both arrays are updated when new keywords are added
     // arg_count[i] is the amount of args for the ith keyword in Keyword. Order matters.
     static_assert(arg_count.size() == std::to_underlying(Keyword::num_keywords));
+    static_assert(names.size() == std::to_underlying(Keyword::num_keywords));
+
+    std::optional<Keyword> from_string_optional(std::string_view s)
+    {
+
+        std::ranges::transform(s, s.begin(), [](unsigned char c)
+                               { return std::toupper(c); });
+
+        for (size_t i{0}; i < names.size(); ++i)
+        {
+            if (names[i] == s)
+            {
+                return static_cast<Keyword>(i);
+            }
+        }
+        return std::nullopt;
+    }
 }
