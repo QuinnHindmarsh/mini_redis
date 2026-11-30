@@ -14,7 +14,8 @@
 ## Progress/current state
 - Single-client blocking PING/PONG server works (tested with nc).
 - Client successfully interacts with the ping/pong server
-
+- Initial headers required to support SET/GET implemented. No implementaiton yet. No AOFwriter header yet, this will be added later.
+ 
 ## Planned parts
 
 ### 0. Client
