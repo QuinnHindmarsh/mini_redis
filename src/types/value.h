@@ -56,4 +56,10 @@ namespace Value_util
     {
         return std::visit(to_string_lambda, v);
     }
+
+    Value_or_null value_to_value_or_null(Value v)
+    {
+        return std::visit([](const auto &x)
+                          { return Value_or_null{x}; }, v);
+    }
 };
