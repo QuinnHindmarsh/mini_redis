@@ -10,9 +10,24 @@
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
 
 ## Progress/current state
+### Understanding the basics of stockets: 
+#### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
 - Client successfully interacts with the ping/pong server
-- Initial headers required to support SET/GET implemented. No implementaiton yet. No AOFwriter header yet, this will be added later.
+
+### Getting a worker set/get to work end to end, ignoring concurancy and AOFwriter
+#### Completed
+- Initial headers for each file.
+- Initial implementations for:
+    - [ ] main.cpp 
+    - [x] server.cpp
+    - [ ] thread_pool.cpp
+    - [ ] tokeniser.cpp
+    - [ ] parser.cpp
+    - [x] execute.cpp
+    - [x] store.cpp
+    
+
 
 ## General design decisions
 - For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
