@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+using Value = std::variant<std::int64_t, std::string>;
 
 enum class Keyword
 {
@@ -16,7 +17,5 @@ struct Command
     Keyword keyword{};
     std::vector<Value> args{};
 };
-
-using Value = std::variant<std::int64_t, std::string>;
 
 using Token = std::variant<Keyword, Value>;

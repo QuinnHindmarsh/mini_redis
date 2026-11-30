@@ -1,3 +1,4 @@
+#pragma once
 #include <cstddef>    //size_t
 #include <functional> // std::function
 #include <vector>
