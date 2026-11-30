@@ -3,7 +3,23 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+
 using Value = std::variant<std::int64_t, std::string>;
+
+template <typename V>
+struct with_null;
+
+template <typename... Ts>
+struct with_null<std::variant<Ts...>>
+{
+    using type = std::variant<std::monostate, Ts...>;
+};
+
+template <typename V>
+using with_null_t = typename with_null<V>::type;
+
+// Implicitly inlines the Value variant. Automatically updates when new types are added to Value.
+using Value_or_null = with_null_t<Value>;
 
 enum class Keyword
 {
