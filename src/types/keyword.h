@@ -3,5 +3,5 @@ enum class Keyword
 {
     set,
     get,
-    keyword_count
+    num_keywords
 };
