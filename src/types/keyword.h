@@ -18,7 +18,7 @@ enum class Keyword : size_t
 namespace Keyword_util
 {
 
-    constexpr std::array<size_t, 2> arg_count{/* set */ 2, /*get */ 1}; // excludes num_keywords
+    constexpr std::array<size_t, 2> arg_count{/* set */ 2, /* get */ 1}; // excludes num_keywords
     constexpr std::array<std::string_view, 2> names{/* set */ "SET", /* get */ "GET"};
 
     // Enforces both arrays are updated when new keywords are added

@@ -3,17 +3,15 @@
 #include "../types/token.h"   // Token
 #include "../types/value.h"   // Value
 
-#include <cctype>  // std::isdigit
-#include <cstddef> // std::size_t
-#include <cstdint> // int64_t, uint64_t
-#include <limits>  // std::numeric_limits
+#include <charconv> // std::from_chars
+#include <cstddef>  // std::size_t
+#include <cstdint>  // int64_t
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility> // std::move
+#include <system_error> // std::errc
+#include <utility>      // std::move
 #include <vector>
-#include <charconv>
-#include <stdexcept>
 
 namespace Lexer
 {

@@ -12,14 +12,14 @@
 ## Progress/current state
 
 ### TODO: 
-- [ ] Parser tests 
+- [X] Parser tests 
 - [X] Lexer tests
-- [ ] Value_util:: 
+- [ ] Value_util:: tests
 - [ ] Other unit tests, end to end tests (lower priority)
 - [ ] RAII class for FDs
 - [ ] Improve error messages/handling
-- [ ] Add test directory to readme
-- [ ] fix typos
+- [X] Add test directory to readme
+- [X] Fix typos
 
 
 ### Understanding the basics of sockets: 
@@ -40,42 +40,45 @@
     - [x] store.cpp 
 - error handling will be dealt with after the basics work.
 
-## code structure 
+## Code structure 
 ```
 mini_redis/
 ├── .gitignore
 ├── readme.md
-└── src/
-    ├── core/
-    │   └── main.cpp
-    ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
-    │   ├── mock_client.cpp
-    │   └── mock_server.cpp
-    ├── net/ - Directly dealing with the client
-    │   ├── server.cpp
-    │   ├── server.h
-    │   └── thread_pool.h
-    ├── protocol/ - Structure/syntax of the commands
-    │   ├── lexer.cpp
-    │   ├── lexer.h
-    │   ├── parser.cpp
-    │   └── parser.h
-    ├── store/ - Responsible for the main in-memory storage
-    │   ├── execute.cpp
-    │   ├── execute.h
-    │   ├── store.cpp
-    │   └── store.h
-    └── types/ - Custom types used throughout the project.
-        ├── command.h
-        ├── keyword.h
-        ├── token.h
-        └── value.h
+├── src/
+│   ├── core/
+│   │   └── main.cpp
+│   ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
+│   │   ├── mock_client.cpp
+│   │   └── mock_server.cpp
+│   ├── net/ - Directly dealing with the client
+│   │   ├── server.cpp
+│   │   ├── server.h
+│   │   └── thread_pool.h
+│   ├── protocol/ - Structure/syntax of the commands
+│   │   ├── lexer.cpp
+│   │   ├── lexer.h
+│   │   ├── parser.cpp
+│   │   └── parser.h
+│   ├── store/ - Responsible for the main in-memory storage
+│   │   ├── execute.cpp
+│   │   ├── execute.h
+│   │   ├── store.cpp
+│   │   └── store.h
+│   └── types/ - Custom types used throughout the project.
+│       ├── command.h
+│       ├── keyword.h
+│       ├── token.h
+│       └── value.h
+└── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── lexer_test.cpp
+    └── parser_test.cpp
 ```
 
 
 ## General design decisions
 - Keys are typed, $1 and :1 are different keys.
-- Order of commands doesnt mater - Keywrod must be first and arguments have a dedicated order
+- Order of commands does matter - Keyword must be first and arguments have a dedicated order
 
 ## Planned parts
 
@@ -185,47 +188,47 @@ get("$a", ":abc") // -ERR
 
 ```
 
-## Lexer/gramer explanation 
-### Keywords are not case sensative values are
-- i.e.GET $abc = get abc
-- GET $ABC != GET abc
+## Lexer/grammar explanation 
+### Keywords are not case sensitive, values are
+- e.g. GET $abc = get $abc
+- GET $ABC != GET $abc
 
-### Multi word strings (i.e. qouted strings)
+### Multi word strings (i.e. quoted strings)
 - For a value to be a multi-word string, quotes must be used.
-- Any string where the first chararther after the first $ is a qoute is considered a qouted string.
+- Any string where the first character after the first $ is a quote is considered a quoted string.
 - e.g. `SET $"key name" value`
 - The quotes themselves are not considered part of the key.
 
 #### Escape chars
-- Can only be used inside qouted strings.
-- \" is a qoute and \\ is a slash.
-    - This allows you to use qoute litterals inside strings. 
+- Can only be used inside quoted strings.
+- \" is a quote and \\ is a slash.
+    - This allows you to use quote literals inside strings. 
     - $"\"Hello World\" - Me" becomes "Hello World" - Me 
-- Any other following char after a a slash just becomes its litteral, e.g. "\a" becomes "a"
-- Outside of a qouted string every char/digit is treated as the char literal
+- Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
+- Outside of a quoted string every char/digit is treated as the char literal
 
 ### Empty inputs
 - An empty input is a parser error. 
-- A empty string or integer is a lexer error.
+- An empty string or integer is a lexer error.
     - Not accepted:
         - $
-        - $"" (qouted string with no spaces) 
+        - $"" (quoted string with no spaces) 
         - :
         - :+
         - :-
     - Accepted: 
-        - $" " (qouted string containing 1 space)  
+        - $" " (quoted string containing 1 space)  
         - :0 
 
 ### Whitespace
-- \t,\r,\n and " " (space) are all valid whitespace. Any nonzero amount of whitspace acts a delimiter and seperates tokens, unless it is inside qoutes.
+- \t,\r,\n and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
     - i.e. SET \t \n \r :5      :6
     - is passed as SET, 5, 6. 
-- With qouted strings tokens can be deliminated without whitspace. 
+- With quoted strings, tokens can be delimited without whitespace. 
     - $"abc"$def -> abc, def
     - $"abc":1 -> abc, 1
     - $"abc"get -> abc, KEYWORD_GET
-    - $"abc"def -> thorws, def is not a keyword
+    - $"abc"def -> throws, def is not a keyword
 
 
 ### Misc
@@ -256,8 +259,8 @@ get("$a", ":abc") // -ERR
 - Empty value -> lexer error
     - :,$, $""
 - No tokens in input -> parser error
-    - entirity of input is whitepsace 
-- Incorectly spelt keywords -> Lexer error
+    - entirety of input is whitespace 
+- Incorrectly spelt keywords -> Lexer error
     - dicr, se t
 - Wrong amount of arguments -> Parser
     - Get $abc $Def
@@ -265,10 +268,10 @@ get("$a", ":abc") // -ERR
     - Set :10
 - Multiple keywords -> Parser
     - Get Set :10 :11 :12
-- No keywrods -> parser
+- No keywords -> parser
     - :10 $a
 - Overflow/underflow with INCR/DECR -> undecided, likely Executor
-- Incorrect types with INCR/DECR -> undiceded, likely Executor
+- Incorrect types with INCR/DECR -> undecided, likely Executor
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.

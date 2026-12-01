@@ -81,7 +81,7 @@ void Server::initialise_listener(uint16_t port)
         close(m_listen_fd);
     }
 
-    // AF_INET = IPV4, SOCK_STREAM = TCP
+    // AF_INET = IPv4, SOCK_STREAM = TCP
     m_listen_fd = socket(AF_INET, SOCK_STREAM, 0); // creates socket, returns FD, -1 if fails
     if (m_listen_fd == -1)
     {
@@ -89,12 +89,12 @@ void Server::initialise_listener(uint16_t port)
     }
 
     sockaddr_in server_address{};
-    server_address.sin_family = AF_INET; // ipv4
+    server_address.sin_family = AF_INET; // IPv4
     // htons = host-to-network-short
     // htonl = host to network long
     // both just ensure endianness is correct (e.g. converts to big-endian)
     server_address.sin_port = htons(port);
-    server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (WIFI, localhost, ethernet etc..)
+    server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (Wi-Fi, localhost, Ethernet etc.)
 
     constexpr int one{1};
     // sets socket options
@@ -102,7 +102,7 @@ void Server::initialise_listener(uint16_t port)
     //  SO_REUSEADDR = general settings. Time wait fix
     if (setsockopt(m_listen_fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
     {
-        throw_error("set socket option ");
+        throw_error("set socket option");
     }
 
     // connects the address to the socket
