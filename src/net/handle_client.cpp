@@ -1,9 +1,9 @@
 #include "handle_client.h"
 #include "../store/store.h" // Store
+#include "fd.h"             // Fd
 
 #include <sys/socket.h> // recv, send, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
-#include <unistd.h>     // close
 
 #include <array>
 #include <cstddef>  // std::size_t
@@ -12,9 +12,17 @@
 #include <string>
 #include <string_view>
 
+
+namespace{
+    
+}
+
+
+
+
 // main event loop, one for each client. controls the flow of the program
-// SOON: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
-void Server::handle_client(int client_fd)
+// client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
+void handle_client(Fd client_fd, [[maybe_unused]] Store &store)
 {
     // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
     // TODO: send can send fewer bytes than asked. Loop until all of the reply is sent (a send_all helper).
@@ -23,7 +31,7 @@ void Server::handle_client(int client_fd)
     std::string current_message{};
     while (true)
     {
-        ssize_t bytes_recived = recv(client_fd, buffer.data(), buffer.size(), 0);
+        ssize_t bytes_recived = recv(client_fd.get(), buffer.data(), buffer.size(), 0);
         if (bytes_recived == 0)
         {
             std::cout << "client disconnected" << '\n';
@@ -51,13 +59,11 @@ void Server::handle_client(int client_fd)
             }
         }
 
-        if (send(client_fd, reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
+        if (send(client_fd.get(), reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
         {
             perror("send");
 
             break;
         }
     }
-
-    close(client_fd);
 }

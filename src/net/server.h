@@ -1,5 +1,6 @@
 #pragma once
 #include "../store/store.h" // Store
+#include "fd.h"             // Fd
 #include "thread_pool.h"    // Thread_pool
 
 #include <cstdint> // uint16_t
@@ -10,8 +11,6 @@ class Server
 public:
     Server(uint16_t port, Thread_pool &pool, Store &store);
 
-    ~Server();
-
     // SOON: implement later
     Server(const Server &other) = delete; // copy constructor
     Server(Server &&other) = delete;      // move constructor
@@ -20,7 +19,7 @@ public:
     Server &operator=(Server &&other) = delete;      // move assignment
 
 private:
-    int m_listen_fd{-1};
+    Fd m_listen_fd{};
     Thread_pool &m_pool;
     Store &m_store;
 

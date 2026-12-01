@@ -1,21 +1,15 @@
 #include "server.h"
 #include "../store/store.h" // Store
+#include "fd.h"             // Fd
 #include "thread_pool.h"    // Thread_pool
 
 #include <arpa/inet.h>  // htons, htonl
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, recv, send, MSG_NOSIGNAL
-#include <sys/types.h>  // ssize_t
-#include <unistd.h>     // close
+#include <sys/socket.h> // socket, setsockopt, bind, listen, SOMAXCONN
 
-#include <array>
-#include <cerrno>   // errno
-#include <cstddef>  // std::size_t
-#include <cstdint>  // uint16_t
-#include <cstdio>   // perror
-#include <iostream> // std::cout (debugging)
+#include <cerrno>  // errno
+#include <cstdint> // uint16_t
 #include <string>
-#include <string_view>
 #include <system_error> // std::system_error, std::generic_category
 
 Server::Server(uint16_t port, Thread_pool &pool, Store &store)
@@ -24,35 +18,20 @@ Server::Server(uint16_t port, Thread_pool &pool, Store &store)
     initialise_listener(port);
 }
 
-Server::~Server()
-{
-    if (m_listen_fd != -1)
-    {
-        close(m_listen_fd);
-    }
-}
-
 [[noreturn]] void Server::throw_error(const std::string &s)
 {
+    // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
     int err = errno;
-    if (m_listen_fd != -1)
-    {
-        close(m_listen_fd);
-    }
     throw std::system_error(err, std::generic_category(), s);
 }
 
 
 void Server::initialise_listener(uint16_t port)
 {
-    if (m_listen_fd != -1)
-    {
-        close(m_listen_fd);
-    }
-
     // AF_INET = IPv4, SOCK_STREAM = TCP
-    m_listen_fd = socket(AF_INET, SOCK_STREAM, 0); // creates socket, returns FD, -1 if fails
-    if (m_listen_fd == -1)
+    // socket() returns a new FD, or -1 if it fails. reset() closes any old listener first.
+    m_listen_fd.reset(socket(AF_INET, SOCK_STREAM, 0));
+    if (!m_listen_fd.is_valid())
     {
         throw_error("socket");
     }
@@ -69,20 +48,20 @@ void Server::initialise_listener(uint16_t port)
     // sets socket options
     //  SOL_SOCKET = socket level
     //  SO_REUSEADDR = general settings. Time wait fix
-    if (setsockopt(m_listen_fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
+    if (setsockopt(m_listen_fd.get(), SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
     {
         throw_error("set socket option");
     }
 
     // connects the address to the socket
-    if (bind(m_listen_fd, reinterpret_cast<sockaddr *>(&server_address), sizeof(server_address)) == -1)
+    if (bind(m_listen_fd.get(), reinterpret_cast<sockaddr *>(&server_address), sizeof(server_address)) == -1)
     {
         throw_error("bind");
     }
     // listen opens up the socket to clients - if a client connects before accept(listen_fd) then it is added to a queue
     // the oldest client is then taken when accept() is called/accept blocks until a new client joins
     // SOMAXCONN - allows the waiting queue to contain the max amount of clients in the backlog.
-    if (listen(m_listen_fd, SOMAXCONN) == -1)
+    if (listen(m_listen_fd.get(), SOMAXCONN) == -1)
     {
         throw_error("listen");
     }
