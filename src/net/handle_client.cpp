@@ -47,7 +47,6 @@ namespace
 // client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
 void Handle_client::handle_client(Fd client_fd, Store &store)
 {
-    // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
     std::array<char, 1024> buffer{};
     constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
     std::string current_message{};

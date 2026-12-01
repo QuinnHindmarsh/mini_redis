@@ -11,7 +11,6 @@ class Server
 public:
     Server(uint16_t port, Thread_pool &pool, Store &store);
 
-    // SOON: implement later
     Server(const Server &other) = delete; // copy constructor
     Server(Server &&other) = delete;      // move constructor
 
