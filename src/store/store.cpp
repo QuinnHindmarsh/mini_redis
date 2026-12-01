@@ -14,7 +14,7 @@ Value_or_null Store::get(const Value &key) const
     return Value_util::value_to_value_or_null(itr->second);
 }
 
-void Store::set(Value key, Value val)
+void Store::set(const Value &key, const Value &val)
 {
     m_map[key] = val;
 }
