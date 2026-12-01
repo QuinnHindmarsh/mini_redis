@@ -9,8 +9,6 @@
 #include <limits>  // std::numeric_limits
 #include <vector>
 
-// Suite names have no underscores: gtest joins suite and test names with '_' internally,
-// so underscores in both can collide (e.g. a_b + c vs a + b_c).
 
 // TODO: update every EXPECT_THROW when i fix the type of error. Checking only the type means a
 // throw test can pass for the wrong reason (any lexer error is a const char *).

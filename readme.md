@@ -13,7 +13,7 @@
 
 ### TODO: 
 - [ ] Parser tests 
-- [ ] Lexer tests
+- [X] Lexer tests
 - [ ] Value_util:: 
 - [ ] Other unit tests, end to end tests (lower priority)
 - [ ] RAII class for FDs
