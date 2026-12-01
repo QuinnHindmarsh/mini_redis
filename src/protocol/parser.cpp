@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "../types/command.h" // Command
+#include "../types/error.h"   // Error, Error_code
 #include "../types/keyword.h" // Keyword, Keyword_util::arg_count
 #include "../types/token.h"   // Token
 #include "../types/value.h"   // Value
@@ -18,19 +19,19 @@ namespace Parser
         {
             if (tokens.size() == 0)
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_empty_command};
             }
 
             if (!std::holds_alternative<Keyword>(tokens[0]))
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_missing_keyword};
             }
 
             for (size_t i = 1; i < tokens.size(); ++i)
             {
                 if (!std::holds_alternative<Value>(tokens[i]))
                 {
-                    throw("Parser error");
+                    throw Error{Error_code::parser_unexpected_keyword};
                 }
             }
         }
@@ -39,7 +40,7 @@ namespace Parser
         {
             if (tokens.size() - 1 != n)
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_wrong_arg_count};
             }
         }
 

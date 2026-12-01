@@ -30,6 +30,8 @@
 mini_redis/
 ├── .gitignore
 ├── readme.md
+├── docs/
+│   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
 │   │   └── main.cpp
@@ -52,10 +54,12 @@ mini_redis/
 │   │   └── store.h
 │   └── types/ - Custom types used throughout the project.
 │       ├── command.h
+│       ├── error.h - Error (the one exception type) and Error_code
 │       ├── keyword.h
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
     ├── lexer_test.cpp
     └── parser_test.cpp
 ```

@@ -4,6 +4,7 @@
 #include "../store/execute.h"   // Executor::execute
 #include "../store/store.h"     // Store
 #include "../types/command.h"   // Command
+#include "../types/error.h"     // Error
 #include "../types/token.h"     // Token
 #include "fd.h"                 // Fd
 
@@ -81,9 +82,15 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                     std::string response = Executor::execute(cmd, store);
                     send_all(client_fd, response + '\n');
                 }
+                catch (const Error &e)
+                {
+                    // e.g. "-ERR LEXER006 unknown keyword: GETS"
+                    send_all(client_fd, std::string{"-ERR "} + e.what() + '\n');
+                }
                 catch (...)
                 {
-                    send_all(client_fd, "Error encounterd");
+                    // anything that isn't ours (e.g. std::bad_alloc): reply rather than let it kill the server
+                    send_all(client_fd, "-ERR\n");
                 }
                 current_message = {};
             }

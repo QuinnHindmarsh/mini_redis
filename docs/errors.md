@@ -1,0 +1,48 @@
+# Error codes
+
+Every error the server throws is an `Error` (`src/types/error.h`) carrying an `Error_code`.
+Codes are `AREA` + a three digit number, numbered from 001 within each area.
+
+- The client sees: `-ERR <CODE> <reason>[: <detail>]`, e.g. `-ERR LEXER006 unknown keyword: GETS`
+- Detail is optional context: the offending token for most lexer errors, the OS error text for server errors.
+- Adding a code: add it to `Error_code`, to both switches in `Error_util` (the compiler warns if you miss one), and to this file.
+- Never renumber or reuse a code; retire it instead, so old logs still mean the same thing.
+
+## Lexer (`src/protocol/lexer.cpp`)
+
+| Code | Enum | Reason | Example input |
+|------|------|--------|---------------|
+| LEXER001 | `lexer_malformed_integer` | integer is not of the form (+\|-)?[0-9]+ | `:abc`, `:1.5`, `:++4`, `:+-1`, `:1$a` |
+| LEXER002 | `lexer_integer_out_of_range` | integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809` |
+| LEXER003 | `lexer_empty_integer` | integer has no digits | `:`, `:+`, `:-` |
+| LEXER004 | `lexer_empty_string` | string is empty | `$`, `$""` |
+| LEXER005 | `lexer_unterminated_quote` | quoted string has no closing quote | `$"abc`, `$"abc\"` |
+| LEXER006 | `lexer_unknown_keyword` | unknown keyword | `GETS`, `abc`, `123`, `GET$abc`, `$"abc"def` |
+
+## Parser (`src/protocol/parser.cpp`)
+
+| Code | Enum | Reason | Example input |
+|------|------|--------|---------------|
+| PARSER001 | `parser_empty_command` | command is empty | (empty line), whitespace only |
+| PARSER002 | `parser_missing_keyword` | command does not start with a keyword | `:10 $a` |
+| PARSER003 | `parser_unexpected_keyword` | keyword found where an argument was expected | `GET SET :10`, `SET $"a"GET $b` |
+| PARSER004 | `parser_wrong_arg_count` | wrong number of arguments for this keyword | `GET`, `GET $a :1`, `SET $3` |
+
+PARSER003 is checked before PARSER004, so `GET SET` is PARSER003 even though the argument count is also wrong.
+
+## Executor (`src/store/execute.cpp`)
+
+| Code | Enum | Reason | Example input |
+|------|------|--------|---------------|
+| EXECUTOR001 | `executor_not_implemented` | keyword is not implemented yet | none: every keyword the lexer accepts is implemented; this guards new ones |
+
+## Server (`src/net/server.cpp`)
+
+Thrown while starting up, never sent to a client. The detail is the OS's text for `errno`.
+
+| Code | Enum | Reason | Typical cause |
+|------|------|--------|---------------|
+| SERVER001 | `server_socket_failed` | could not create the listening socket | process is out of file descriptors |
+| SERVER002 | `server_setsockopt_failed` | could not set the listening socket's options | invalid option (a code bug) |
+| SERVER003 | `server_bind_failed` | could not bind the listening socket to the port | port already in use ("Address already in use") |
+| SERVER004 | `server_listen_failed` | could not start listening on the socket | rare; socket in a bad state |

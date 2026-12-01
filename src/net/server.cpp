@@ -1,5 +1,6 @@
 #include "server.h"
 #include "../store/store.h" // Store
+#include "../types/error.h" // Error, Error_code
 #include "fd.h"             // Fd
 #include "handle_client.h"  // Handle_client::handle_client
 #include "thread_pool.h"    // Thread_pool
@@ -11,8 +12,7 @@
 #include <cerrno>  // errno
 #include <cstdint> // uint16_t
 #include <cstdio>  // perror
-#include <string>
-#include <system_error> // std::system_error, std::generic_category
+#include <system_error> // std::generic_category
 #include <utility>      // std::move
 
 // Public
@@ -39,11 +39,12 @@ void Server::run()
 }
 
 // Private
-[[noreturn]] void Server::throw_error(const std::string &s)
+[[noreturn]] void Server::throw_error(Error_code code)
 {
     // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
+    // errno is read first, before anything else can overwrite it. Its text (e.g. "Address already in use") becomes the detail.
     int err = errno;
-    throw std::system_error(err, std::generic_category(), s);
+    throw Error{code, std::generic_category().message(err)};
 }
 
 void Server::initialise_listener(uint16_t port)
@@ -53,7 +54,7 @@ void Server::initialise_listener(uint16_t port)
     m_listen_fd.reset(socket(AF_INET, SOCK_STREAM, 0));
     if (!m_listen_fd.is_valid())
     {
-        throw_error("socket");
+        throw_error(Error_code::server_socket_failed);
     }
 
     sockaddr_in server_address{};
@@ -70,19 +71,19 @@ void Server::initialise_listener(uint16_t port)
     //  SO_REUSEADDR = general settings. Time wait fix
     if (setsockopt(m_listen_fd.get(), SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
     {
-        throw_error("set socket option");
+        throw_error(Error_code::server_setsockopt_failed);
     }
 
     // connects the address to the socket
     if (bind(m_listen_fd.get(), reinterpret_cast<sockaddr *>(&server_address), sizeof(server_address)) == -1)
     {
-        throw_error("bind");
+        throw_error(Error_code::server_bind_failed);
     }
     // listen opens up the socket to clients - if a client connects before accept(listen_fd) then it is added to a queue
     // the oldest client is then taken when accept() is called/accept blocks until a new client joins
     // SOMAXCONN - allows the waiting queue to contain the max amount of clients in the backlog.
     if (listen(m_listen_fd.get(), SOMAXCONN) == -1)
     {
-        throw_error("listen");
+        throw_error(Error_code::server_listen_failed);
     }
 }

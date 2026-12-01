@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "../types/error.h"   // Error, Error_code
 #include "../types/keyword.h" // Keyword, Keyword_util::from_string_optional
 #include "../types/token.h"   // Token
 #include "../types/value.h"   // Value
@@ -19,30 +20,35 @@ namespace Lexer
     namespace
     {
 
-        Token make_int64_token(std::string_view s)
+        Token make_int64_token(std::string_view token)
         {
-            if (s.size() < 2 || s.front() != ':')
-            {
-                throw("lexer error: bad integer");
-            }
-            s.remove_prefix(1); // skip ':'
+            std::string_view s{token.substr(1)}; // skip ':' (tokenise only sends tokens that start with ':')
 
-            if (s.front() == '+') // allows an optional '+'
+            if (s.starts_with('+')) // allows an optional '+'
             {
                 s.remove_prefix(1);
 
-                if (s.empty() || s[0] == '-' || s[0] == '+')
+                if (s.starts_with('-')) // from_chars would accept the '-' in "+-1"
                 {
-                    throw("lexer error");
+                    throw Error{Error_code::lexer_malformed_integer, token};
                 }
+            }
+
+            if (s.empty() || s == "-")
+            {
+                throw Error{Error_code::lexer_empty_integer, token};
             }
 
             int64_t n{};
             auto [ptr, ec]{std::from_chars(s.data(), s.data() + s.size(), n)};
 
+            if (ec == std::errc::result_out_of_range)
+            {
+                throw Error{Error_code::lexer_integer_out_of_range, token};
+            }
             if (ec != std::errc{} || ptr != s.data() + s.size())
             {
-                throw("lexer error: bad integer");
+                throw Error{Error_code::lexer_malformed_integer, token};
             }
 
             return Value{n};
@@ -52,7 +58,7 @@ namespace Lexer
         {
             if (s.length() < 2)
             {
-                throw("lexer error");
+                throw Error{Error_code::lexer_empty_string};
             }
             s.remove_prefix(1); // removes '$'
             Value v{static_cast<std::string>(s)};
@@ -65,7 +71,7 @@ namespace Lexer
             std::optional<Keyword> result = Keyword_util::from_string_optional(s);
             if (!result.has_value())
             {
-                throw("lexer error");
+                throw Error{Error_code::lexer_unknown_keyword, s};
             }
 
             return result.value();
@@ -93,7 +99,7 @@ namespace Lexer
                     while (true)
                     {
                         if (i == input.size())
-                            throw("lexer error: unterminated quote");
+                            throw Error{Error_code::lexer_unterminated_quote};
 
                         char c{input[i++]};
                         if (c == '"')

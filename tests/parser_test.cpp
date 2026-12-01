@@ -1,11 +1,13 @@
 #include "../src/protocol/lexer.h"  // Lexer::tokenise
 #include "../src/protocol/parser.h" // Parser::parse
 #include "../src/types/command.h"   // Command
+#include "../src/types/error.h"     // Error_code
 #include "../src/types/keyword.h"   // Keyword
 #include "../src/types/token.h"     // Token
 #include "../src/types/value.h"     // Value
+#include "expect_error.h"           // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_THROW
+#include <gtest/gtest.h> // TEST, EXPECT_EQ
 
 #include <vector>
 
@@ -90,35 +92,34 @@ TEST(ParserSet, SameTextDifferentTypes)
 
 // ---------- wrong number of args ----------
 
-// SOMEDAY: update when the parser's error type changes
 TEST(ParserArgCount, GetNoArgs)
 {
     const std::vector<Token> tokens{Keyword::get};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserArgCount, GetTooManyArgs)
 {
     const std::vector<Token> tokens{Keyword::get, Value{"a"}, Value{"b"}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserArgCount, SetNoArgs)
 {
     const std::vector<Token> tokens{Keyword::set};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserArgCount, SetOneArg)
 {
     const std::vector<Token> tokens{Keyword::set, Value{"a"}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserArgCount, SetTooManyArgs)
 {
     const std::vector<Token> tokens{Keyword::set, Value{"a"}, Value{1}, Value{2}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 
 // ---------- no keyword ----------
@@ -126,20 +127,20 @@ TEST(ParserArgCount, SetTooManyArgs)
 TEST(ParserNoKeyword, Empty)
 {
     const std::vector<Token> tokens{};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_empty_command);
 }
 
 TEST(ParserNoKeyword, SingleValue)
 {
     const std::vector<Token> tokens{Value{"a"}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_missing_keyword);
 }
 
 // right count for SET's args, but there is nothing to say which command it is
 TEST(ParserNoKeyword, AllValues)
 {
     const std::vector<Token> tokens{Value{"a"}, Value{1}, Value{"b"}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_missing_keyword);
 }
 
 // ---------- multiple keywords ----------
@@ -147,33 +148,33 @@ TEST(ParserNoKeyword, AllValues)
 TEST(ParserMultipleKeywords, KeywordsOnly)
 {
     const std::vector<Token> tokens{Keyword::get, Keyword::set};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
 }
 
 // the arg count is right for GET, so only the structure check can catch this
 TEST(ParserMultipleKeywords, KeywordInArgPosition)
 {
     const std::vector<Token> tokens{Keyword::get, Keyword::get};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
 }
 
 TEST(ParserMultipleKeywords, KeywordAfterValidGet)
 {
     const std::vector<Token> tokens{Keyword::get, Value{"a"}, Keyword::set};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
 }
 
 TEST(ParserMultipleKeywords, KeywordBetweenSetArgs)
 {
     const std::vector<Token> tokens{Keyword::set, Value{"a"}, Keyword::get, Value{1}};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
 }
 
 // keyword last, with SET's arg count correct if it were counted as an arg
 TEST(ParserMultipleKeywords, KeywordAsLastSetArg)
 {
     const std::vector<Token> tokens{Keyword::set, Value{"a"}, Keyword::get};
-    EXPECT_THROW(Parser::parse(tokens), const char *);
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
 }
 
 // ---------- lexer + parser together ----------
@@ -226,50 +227,50 @@ TEST(ParserFromLexer, KeywordsAsValues)
 // README: no tokens in input -> parser error
 TEST(ParserFromLexer, EmptyInput)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("")), Error_code::parser_empty_command);
 }
 
 TEST(ParserFromLexer, WhitespaceOnlyInput)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise(" \t\r ")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise(" \t\r ")), Error_code::parser_empty_command);
 }
 
 // README: wrong amount of arguments -> parser error
 TEST(ParserFromLexer, GetTooManyArgs)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("Get $abc $Def")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("Get $abc $Def")), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserFromLexer, GetNoArgs)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("Get")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("Get")), Error_code::parser_wrong_arg_count);
 }
 
 TEST(ParserFromLexer, SetOneArg)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("Set :10")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("Set :10")), Error_code::parser_wrong_arg_count);
 }
 
 // README example: set("$3") -> -ERR
 TEST(ParserFromLexer, SetMissingValue)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("SET $3")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("SET $3")), Error_code::parser_wrong_arg_count);
 }
 
 // README example: get("$a", ":abc") -> -ERR, with :1 so the input is valid for the lexer
 TEST(ParserFromLexer, GetExtraArg)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("GET $a :1")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("GET $a :1")), Error_code::parser_wrong_arg_count);
 }
 
 // README: multiple keywords -> parser error
 TEST(ParserFromLexer, MultipleKeywords)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise("Get Set :10 :11 :12")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise("Get Set :10 :11 :12")), Error_code::parser_unexpected_keyword);
 }
 
 // README: $"abc"get -> abc, KEYWORD_GET, so the GET here is a second keyword, not an arg
 TEST(ParserFromLexer, KeywordStraightAfterQuote)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise(R"(SET $"a"GET $b)")), const char *);
+    EXPECT_ERROR(Parser::parse(Lexer::tokenise(R"(SET $"a"GET $b)")), Error_code::parser_unexpected_keyword);
 }
