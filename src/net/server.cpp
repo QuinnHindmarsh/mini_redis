@@ -32,7 +32,7 @@ Server::~Server()
     }
 }
 
-[[noreturn]] void Server::throw_error(const std::string& s)
+[[noreturn]] void Server::throw_error(const std::string &s)
 {
     int err = errno;
     if (m_listen_fd != -1)
@@ -41,41 +41,7 @@ Server::~Server()
     }
     throw std::system_error(err, std::generic_category(), s);
 }
-// main event loop, one for each client. controls the flow of the program
-// SOON: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
-void Server::handle_client(int client_fd)
-{
-    // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
-    // TODO: send can send fewer bytes than asked. Loop until all of the reply is sent (a send_all helper).
-    std::array<char, 1024> buffer{};
-    constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
-    while (true)
-    {
-        ssize_t bytes_read = recv(client_fd, buffer.data(), buffer.size(), 0);
-        if (bytes_read == 0)
-        {
-            std::cout << "client disconnected" << '\n';
-            break;
-        }
-        else if (bytes_read == -1)
-        {
-            perror("recv");
-            break;
-        }
 
-        std::string_view client_message{buffer.data(), static_cast<std::size_t>(bytes_read)};
-        std::cout << client_message << '\n';
-
-        if (send(client_fd, reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
-        {
-            perror("send");
-
-            break;
-        }
-    }
-
-    close(client_fd);
-}
 
 void Server::initialise_listener(uint16_t port)
 {

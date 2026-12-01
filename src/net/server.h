@@ -27,6 +27,5 @@ private:
     // string as std::system_error is used which doesn't take string views.
     [[noreturn]] void throw_error(const std::string &s);
 
-    void handle_client(int client_fd); // main event loop, one for each client. controls the flow of the program
     void initialise_listener(uint16_t port);
 };
