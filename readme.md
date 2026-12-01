@@ -127,11 +127,13 @@ mini_redis/
 - Increments the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of 1.
 - If the value of key is non-numeric it returns -ERR.
+- If it would overflow, returns -ERR.
 
 ### DECR key -> :new_value, -ERR
 - Decrements the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of -1.
 - If the value of key is non-numeric it returns -ERR.
+- If it would overflow, returns -ERR.
 
 ### API clarification
 - All commands can return -ERR if the number of arguments is incorrect or a type does not match.
