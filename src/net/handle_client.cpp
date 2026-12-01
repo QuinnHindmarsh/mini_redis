@@ -1,34 +1,57 @@
 #include "handle_client.h"
-#include "../store/store.h" // Store
-#include "fd.h"             // Fd
+#include "../protocol/lexer.h"  // Lexer::tokenise
+#include "../protocol/parser.h" // Parser::parse
+#include "../store/execute.h"   // Executor::execute
+#include "../store/store.h"     // Store
+#include "../types/command.h"   // Command
+#include "../types/token.h"     // Token
+#include "fd.h"                 // Fd
 
 #include <sys/socket.h> // recv, send, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
 
 #include <array>
+#include <cerrno>   // errno, EINTR
 #include <cstddef>  // std::size_t
 #include <cstdio>   // perror
 #include <iostream> // std::cout (debugging)
 #include <string>
 #include <string_view>
+#include <vector>
 
-
-namespace{
-    
+namespace
+{
+    // send() can write fewer bytes than asked (e.g. when the kernel's outgoing buffer is nearly full).
+    // Keeps sending until every byte of message is gone. Returns false if the connection failed.
+    bool send_all(const Fd &fd, std::string_view message)
+    {
+        while (!message.empty())
+        {
+            // MSG_NOSIGNAL: if the client has already closed, return -1 (errno EPIPE) instead of
+            // raising SIGPIPE, whose default action kills the whole server.
+            ssize_t bytes_sent = send(fd.get(), message.data(), message.size(), MSG_NOSIGNAL);
+            if (bytes_sent == -1)
+            {
+                if (errno == EINTR)
+                    continue; // interrupted by a signal before sending anything: retry
+                perror("send");
+                return false;
+            }
+            // drop the bytes that were sent; the next send starts from the first unsent byte
+            message.remove_prefix(static_cast<std::size_t>(bytes_sent));
+        }
+        return true;
+    }
 }
 
-
-
-
-// main event loop, one for each client. controls the flow of the program
 // client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
-void handle_client(Fd client_fd, [[maybe_unused]] Store &store)
+void Handle_client::handle_client(Fd client_fd, Store &store)
 {
     // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
-    // TODO: send can send fewer bytes than asked. Loop until all of the reply is sent (a send_all helper).
     std::array<char, 1024> buffer{};
     constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
     std::string current_message{};
+
     while (true)
     {
         ssize_t bytes_recived = recv(client_fd.get(), buffer.data(), buffer.size(), 0);
@@ -39,31 +62,36 @@ void handle_client(Fd client_fd, [[maybe_unused]] Store &store)
         }
         else if (bytes_recived == -1)
         {
+            if (errno == EINTR)
+                continue;
             perror("recv");
             break;
         }
 
-        std::string_view client_message{buffer.data(), static_cast<std::size_t>(bytes_recived)};
-        std::cout << client_message << '\n';
+        // bytes_recived is >= 1 here (0 and -1 were handled above), so the cast to unsigned is safe
+        std::string_view received{buffer.data(), static_cast<std::size_t>(bytes_recived)};
 
-        for (char c : client_message)
+        for (char c : received)
         {
             if (c == '\n')
             {
-                // do something
+                try
+                {
+                    std::vector<Token> tokens = Lexer::tokenise(current_message);
+                    Command cmd = Parser::parse(tokens);
+                    std::string response = Executor::execute(cmd, store);
+                    send_all(client_fd, response);
+                }
+                catch (...)
+                {
+                    send_all(client_fd, "Error encounterd");
+                }
                 current_message = {};
             }
             else
             {
                 current_message.push_back(c);
             }
-        }
-
-        if (send(client_fd.get(), reply.data(), reply.size(), MSG_NOSIGNAL) == -1)
-        {
-            perror("send");
-
-            break;
         }
     }
 }
