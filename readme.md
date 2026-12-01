@@ -11,9 +11,12 @@
 
 ## Progress/current state
 
-### soon: 
-- [ ] Other unit tests, end to end tests (lower priority)
-- [ ] Improve error messages/handling
+### TODO: 
+- [ ] update code tree
+- [ ] End to end tests with sockets
+- [ ] Add the rest of the keywords
+- [ ] Add concurancy
+- [ ] Add the AOFwriter 
 
 
 ### Understanding the basics of sockets: 
@@ -24,6 +27,16 @@
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
 #### completed
 - Set/Get both work end to end over sockets
+
+### Implement remaining keywords
+- [ ] PING
+- [ ] DEL
+- [ ] EXISTS
+- [ ] TYPE
+- [ ] INCR
+- [ ] DECR
+
+
 
 ## Code structure 
 ```
