@@ -198,7 +198,7 @@ get("$a", ":abc") // -ERR
 - \" is a quote and \\ is a slash.
     - This allows you to use quote literals inside strings. 
     - $"\"Hello World\" - Me" becomes "Hello World" - Me 
-- \n is not supported currently. This ends the command even inside qoutes.
+- \n is not supported currently. This ends the command even inside quotes.
 - Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
 - Outside of a quoted string every char/digit is treated as the char literal
 

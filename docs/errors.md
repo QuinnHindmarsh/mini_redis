@@ -5,7 +5,7 @@ Codes are `AREA` + a three digit number, numbered from 001 within each area.
 
 - The client sees: `-ERR <CODE> <reason>[: <detail>]`, e.g. `-ERR LEXER006 unknown keyword: GETS`
 - Detail is optional context: the offending token for most lexer errors, the OS error text for server errors.
-- Adding a code: add it to `Error_code`, to both switches in `Error_util` (the compiler warns if you miss one), and to this file.
+- Adding a code: add it to `Error_code` (above `count`, which must stay last), to both switches in `Error_util` (the compiler warns if you miss one), and to this file.
 - Never renumber or reuse a code; retire it instead, so old logs still mean the same thing.
 
 ## Lexer (`src/protocol/lexer.cpp`)

@@ -6,4 +6,4 @@
 namespace Handle_client
 {
     void handle_client(Fd client_fd, Store &store);
-};
+}

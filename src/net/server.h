@@ -25,6 +25,8 @@ private:
     Store &m_store;
 
     // throws Error with code, using errno's text as the detail
+    // TODO: uses no members, so it can be a free function in an anonymous namespace in server.cpp.
+    //       Then this header no longer needs error.h.
     [[noreturn]] void throw_error(Error_code code);
 
     void initialise_listener(uint16_t port);

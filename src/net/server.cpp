@@ -9,9 +9,9 @@
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
 #include <sys/socket.h> // socket, setsockopt, bind, listen, accept, SOMAXCONN
 
-#include <cerrno>  // errno
-#include <cstdint> // uint16_t
-#include <cstdio>  // perror
+#include <cerrno>       // errno
+#include <cstdint>      // uint16_t
+#include <cstdio>       // perror
 #include <system_error> // std::generic_category
 #include <utility>      // std::move
 
@@ -26,7 +26,10 @@ void Server::run()
 {
     while (true)
     {
-        // spins untill accepted
+        // TODO: both comments below are off. accept() blocks (the thread sleeps), it doesn't spin.
+        //       The two nullptrs don't filter who can connect: check `man 2 accept` for what they are.
+        // spins until accepted
+        // TODO: Fd client{accept(...)} and !client.is_valid() match how initialise_listener does it
         Fd client = Fd(accept(m_listen_fd.get(), nullptr, nullptr)); // nullptr, nullptr. accept anyone
 
         if (client.get() == -1)
