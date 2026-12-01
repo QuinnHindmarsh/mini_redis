@@ -247,8 +247,26 @@ get("$a", ":abc") // -ERR
         - 5+4, 5 + 4
         - -9223372036854775809 (underflow)
         - 9223372036854775808 (overflow)
+- Keywords can be used as values
+    - $set, $"get" are valid -> however this is bad practice
 
-
+#### lexer vs parser errors
+- types/overflow/format  -> lexer error
+    - :10a, :9223372036854775808, :++4
+- Empty value -> lexer error
+    - :,$, $""
+- No tokens in input -> parser error
+    - entirity of input is whitepsace 
+- Incorectly spelt keywords -> Lexer error
+    - dicr, se t
+- Wrong amount of arguments -> Parser
+    - Get $abc $Def
+    - Get
+    - Set :10
+- Multiple keywords -> Parser
+    - Get Set :10 :11 :12
+- Overflow/underflow with INCR/DECR -> undecided, likely Executor
+- Incorrect types with INCR/DECR -> undiceded, likely Executor
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
