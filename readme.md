@@ -75,7 +75,7 @@ mini_redis/
 
 ## General design decisions
 - Keys are typed, $1 and :1 are different keys.
-
+- Order of commands doesnt mater - Keywrod must be first and arguments have a dedicated order
 
 ## Planned parts
 
@@ -265,6 +265,8 @@ get("$a", ":abc") // -ERR
     - Set :10
 - Multiple keywords -> Parser
     - Get Set :10 :11 :12
+- No keywrods -> parser
+    - :10 $a
 - Overflow/underflow with INCR/DECR -> undecided, likely Executor
 - Incorrect types with INCR/DECR -> undiceded, likely Executor
 
@@ -274,3 +276,4 @@ get("$a", ":abc") // -ERR
 - Change jobs from one per connection to one per request, so more than 12 clients can be served at once. This needs per-connection ordering, since two requests from the same client could run on different workers and reply out of order.
 - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
 - Support for more types.
+- Pipe operator (pipe get into set etc)
