@@ -1,6 +1,7 @@
 #include <arpa/inet.h>  // inet_pton
 #include <netinet/in.h> // sockaddr_in, htons
-#include <sys/socket.h> // socket, connect, send, recv
+#include <sys/socket.h> // socket, connect, send, recv, MSG_NOSIGNAL
+#include <sys/types.h>  // ssize_t
 
 #include <array>
 #include <cstddef>     // std::size_t

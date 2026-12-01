@@ -1,12 +1,12 @@
 #include "execute.h"
-#include "../types/command.h"
-#include "../types/keyword.h"
-#include "../types/value.h" // Value_or_null, Value_util::to_string
-#include "store.h"
+#include "../types/command.h" // Command
+#include "../types/keyword.h" // Keyword
+#include "../types/value.h"   // Value_util::to_string
+#include "store.h"            // Store
 
 #include <string>
 
-namespace executor
+namespace Executor
 {
 
     std::string execute(const Command &cmd, Store &store)
@@ -24,7 +24,7 @@ namespace executor
             [[fallthrough]];
         default:
             throw("Case not implemented yet - execute.cpp");
-        };
+        }
     }
 
 }

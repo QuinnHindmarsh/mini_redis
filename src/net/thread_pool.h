@@ -10,11 +10,11 @@
 class Thread_pool
 {
 public:
-    // TODO: stubbing out temporarially to get compiling
-    explicit Thread_pool(size_t thread_count [[maybe_unused]] = 12) {};
-    ~Thread_pool() {};
+    // TODO: stubbing out temporarily to get compiling
+    explicit Thread_pool(size_t thread_count [[maybe_unused]] = 12) {}
+    ~Thread_pool() {}
 
-    Thread_pool(Thread_pool const &other) = delete;
+    Thread_pool(const Thread_pool &other) = delete;
     Thread_pool &operator=(const Thread_pool &other) = delete;
 
     Thread_pool(Thread_pool &&other) = delete;

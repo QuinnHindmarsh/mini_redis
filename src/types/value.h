@@ -19,7 +19,7 @@ template <typename V>
 using with_null_t = typename with_null<V>::type;
 
 // Implicitly inlines the Value variant. Automatically updates when new types are added to Value.
-// Value_or_null v{} will initalise to monostate which represents null
+// Value_or_null v{} will initialise to monostate which represents null
 using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
@@ -44,6 +44,7 @@ namespace Value_util
             }
             else
             {
+                // TODO: a runtime throw for a case known at compile time; static_assert(false, "...") flags a new Value type at compile time (allowed in C++23).
                 throw("unhandled type in value");
             }
         }};
@@ -58,9 +59,10 @@ namespace Value_util
         return std::visit(to_string_lambda, v);
     }
 
+    // TODO: copies v; take const Value &.
     inline Value_or_null value_to_value_or_null(Value v)
     {
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
-};
+}

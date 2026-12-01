@@ -1,12 +1,12 @@
 #pragma once
+#include <algorithm> // std::ranges::transform
 #include <array>
-#include <cstddef> // size_t
-#include <utility> // std::to_underlying()
-#include <string_view>
+#include <cctype>  // std::toupper
+#include <cstddef> // std::size_t
 #include <optional>
 #include <string>
-#include <algorithm> // std::ranges::transform
-#include <cctype>    // std::toupper
+#include <string_view>
+#include <utility> // std::to_underlying
 
 enum class Keyword : size_t
 {

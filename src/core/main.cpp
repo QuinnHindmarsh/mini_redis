@@ -1,9 +1,9 @@
-#include "../net/server.h"
-#include "../net/thread_pool.h"
-#include "../store/store.h"
+#include "../net/server.h"      // Server
+#include "../net/thread_pool.h" // Thread_pool
+#include "../store/store.h"     // Store
 
-#include <cstdint> // uint16_t
-#include <iostream>
+#include <cstdint>  // uint16_t
+#include <iostream> // std::cout
 
 int main()
 {

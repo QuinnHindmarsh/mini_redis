@@ -1,9 +1,10 @@
 #include "server.h"
-#include "../store/store.h"
-#include "thread_pool.h"
+#include "../store/store.h" // Store
+#include "thread_pool.h"    // Thread_pool
 
 #include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, recv, send, ssize_t
+#include <sys/socket.h> // socket, setsockopt, bind, listen, recv, send, MSG_NOSIGNAL
+#include <sys/types.h>  // ssize_t
 #include <unistd.h>     // close
 
 #include <array>
@@ -40,7 +41,8 @@ Server::~Server()
     throw std::system_error(err, std::generic_category(), s);
 }
 // main event loop, one for each client. controls the flow of the program
-void Server::handle_client(int client_fd, [[maybe_unused]] Store &store)
+// TODO: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
+void Server::handle_client(int client_fd)
 {
     std::array<char, 1024> buffer{};
     constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
@@ -49,7 +51,7 @@ void Server::handle_client(int client_fd, [[maybe_unused]] Store &store)
         ssize_t bytes_read = recv(client_fd, buffer.data(), buffer.size(), 0);
         if (bytes_read == 0)
         {
-            std::cout << "client disconected" << '\n';
+            std::cout << "client disconnected" << '\n';
             break;
         }
         else if (bytes_read == -1)
@@ -79,7 +81,7 @@ void Server::initialise_listener(uint16_t port)
         close(m_listen_fd);
     }
 
-    // AF_INET = IPV4, SOCK_STEAM = TCP
+    // AF_INET = IPV4, SOCK_STREAM = TCP
     m_listen_fd = socket(AF_INET, SOCK_STREAM, 0); // creates socket, returns FD, -1 if fails
     if (m_listen_fd == -1)
     {
@@ -90,14 +92,14 @@ void Server::initialise_listener(uint16_t port)
     server_address.sin_family = AF_INET; // ipv4
     // htons = host-to-network-short
     // htonl = host to network long
-    // both just ensures endinanness is correct (e.g. converts to big-endian)
+    // both just ensure endianness is correct (e.g. converts to big-endian)
     server_address.sin_port = htons(port);
     server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (WIFI, localhost, ethernet etc..)
 
     constexpr int one{1};
     // sets socket options
     //  SOL_SOCKET = socket level
-    //  SO_REUSEADR = general settings. Time wait fix
+    //  SO_REUSEADDR = general settings. Time wait fix
     if (setsockopt(m_listen_fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
     {
         throw_error("set socket option ");

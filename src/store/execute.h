@@ -1,10 +1,10 @@
 #pragma once
-#include "../types/command.h"
-#include "store.h"
+#include "../types/command.h" // Command
+#include "store.h"            // Store
 
 #include <string>
 
-namespace executor
+namespace Executor
 {
     std::string execute(const Command &cmd, Store &store);
 }

@@ -1,13 +1,13 @@
 #include "parser.h"
-#include "../types/command.h"
-#include "../types/token.h"
-#include "../types/keyword.h"
-#include "../types/value.h"
+#include "../types/command.h" // Command
+#include "../types/keyword.h" // Keyword, Keyword_util::arg_count
+#include "../types/token.h"   // Token
+#include "../types/value.h"   // Value
 
+#include <cstddef> // std::size_t
 #include <span>
-#include <unordered_map>
-#include <variant>
-#include <utility>
+#include <utility> // std::to_underlying
+#include <variant> // std::holds_alternative, std::get
 
 namespace Parser
 {
@@ -28,7 +28,7 @@ namespace Parser
 
             for (size_t i = 1; i < tokens.size(); ++i)
             {
-                if (!std::holds_alternative<Value>(tokens[0]))
+                if (!std::holds_alternative<Value>(tokens[i]))
                 {
                     throw("Parser error");
                 }

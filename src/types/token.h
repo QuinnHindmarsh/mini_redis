@@ -1,6 +1,6 @@
 #pragma once
-#include "keyword.h"
-#include "value.h"
+#include "keyword.h" // Keyword
+#include "value.h"   // Value
 
 #include <variant> // std::variant
 

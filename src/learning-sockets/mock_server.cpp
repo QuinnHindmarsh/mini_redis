@@ -1,11 +1,12 @@
 #include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, send, recv
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, send, recv, MSG_NOSIGNAL
+#include <sys/types.h>  // ssize_t
 #include <unistd.h>     // close
 
 #include <array>
-#include <cstddef>     // std::size_t
-#include <cstdio>      // perror
-#include <iostream>    // std::cout
+#include <cstddef>  // std::size_t
+#include <cstdio>   // perror
+#include <iostream> // std::cout
 #include <string_view>
 
 int main()
@@ -63,7 +64,7 @@ int main()
         ssize_t bytes_read = recv(client_fd, buffer.data(), buffer.size(), 0);
         if (bytes_read == 0)
         {
-            std::cout << "client disconected" << '\n';
+            std::cout << "client disconnected" << '\n';
             break;
         }
         else if (bytes_read == -1)

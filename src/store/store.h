@@ -6,7 +6,8 @@
 class Store
 {
 public:
-    Value_or_null get(Value key);
+    // TODO: key/val are taken by value and then copied again into the map. const Value & for get; for set, move into the map (or take const refs).
+    Value_or_null get(const Value &key) const;
 
     void set(Value key, Value val);
 
