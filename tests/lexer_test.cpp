@@ -324,6 +324,32 @@ TEST(LexerPrefixInString, StringPrefix)
     EXPECT_EQ(Lexer::tokenise("$$abc"), expected);
 }
 
+// README example
+TEST(LexerPrefixInString, ReadmeIntPrefixThenLetter)
+{
+    const std::vector<Token> expected{Value{":a"}};
+    EXPECT_EQ(Lexer::tokenise("$:a"), expected);
+}
+
+// README example
+TEST(LexerPrefixInString, ReadmeStringPrefixThenLetter)
+{
+    const std::vector<Token> expected{Value{"$a"}};
+    EXPECT_EQ(Lexer::tokenise("$$a"), expected);
+}
+
+TEST(LexerPrefixInString, QuotedIntPrefix)
+{
+    const std::vector<Token> expected{Value{":a"}};
+    EXPECT_EQ(Lexer::tokenise(R"($":a")"), expected);
+}
+
+TEST(LexerPrefixInString, QuotedStringPrefix)
+{
+    const std::vector<Token> expected{Value{"$a"}};
+    EXPECT_EQ(Lexer::tokenise(R"($"$a")"), expected);
+}
+
 // ---------- empty values (invalid) ----------
 
 TEST(LexerEmptyValue, StringPrefixOnly)
@@ -602,6 +628,25 @@ TEST(LexerEscape, TrailingBackslashIsUnterminated)
     EXPECT_THROW(Lexer::tokenise(R"($"abc\)"), const char *);
 }
 
+// the whole string is one escaped backslash
+TEST(LexerEscape, OnlyEscapedBackslash)
+{
+    const std::vector<Token> expected{Value{R"(\)"}};
+    EXPECT_EQ(Lexer::tokenise(R"($"\\")"), expected);
+}
+
+// the only quote after the opening one is escaped, so the string never closes
+TEST(LexerEscape, OnlyEscapedQuoteIsUnterminated)
+{
+    EXPECT_THROW(Lexer::tokenise(R"($"\")"), const char *);
+}
+
+TEST(LexerEscape, EscapedDollar)
+{
+    const std::vector<Token> expected{Value{"$"}};
+    EXPECT_EQ(Lexer::tokenise(R"($"\$")"), expected);
+}
+
 // ---------- every char is literal outside quotes (README: Escape chars) ----------
 
 TEST(LexerLiteralOutsideQuotes, BackslashQuote)
@@ -614,6 +659,25 @@ TEST(LexerLiteralOutsideQuotes, DoubleBackslash)
 {
     const std::vector<Token> expected{Value{R"(a\\b)"}};
     EXPECT_EQ(Lexer::tokenise(R"($a\\b)"), expected);
+}
+
+TEST(LexerLiteralOutsideQuotes, OnlyDoubleBackslash)
+{
+    const std::vector<Token> expected{Value{R"(\\)"}};
+    EXPECT_EQ(Lexer::tokenise(R"($\\)"), expected);
+}
+
+TEST(LexerLiteralOutsideQuotes, OnlySingleBackslash)
+{
+    const std::vector<Token> expected{Value{R"(\)"}};
+    EXPECT_EQ(Lexer::tokenise(R"($\)"), expected);
+}
+
+// unlike $"\a", the backslash is kept
+TEST(LexerLiteralOutsideQuotes, BackslashLetter)
+{
+    const std::vector<Token> expected{Value{R"(\a)"}};
+    EXPECT_EQ(Lexer::tokenise(R"($\a)"), expected);
 }
 
 TEST(LexerLiteralOutsideQuotes, QuoteInMiddle)
