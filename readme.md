@@ -66,7 +66,11 @@ mini_redis/
 - Keys are typed, $1 and :1 are different keys.
 - Keywords are not case sensitive. Values are.
     - i.e.GET abc = get abc
-    - GET ABC != GET abc 
+    - GET ABC != GET abc
+- Empty strings are not accepted
+    - i.e. " $", " $"" " (qouted string with no spaces) but not "$" " " (qouted string containing 1 space)  
+- Empty integers are not accepted
+    - i.e. :
 
 ## Planned parts
 
