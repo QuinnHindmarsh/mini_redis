@@ -19,9 +19,6 @@ namespace Executor
             return "+OK";
         case Keyword::get:
             return Value_util::to_string(store.get(cmd.args[0]));
-
-        case Keyword::num_keywords:
-            [[fallthrough]];
         }
         throw("Case not implemented yet - execute.cpp");
     }

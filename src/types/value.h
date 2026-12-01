@@ -44,7 +44,7 @@ namespace Value_util
             }
             else
             {
-                static_assert(false, "unhandled type in value")
+                static_assert(false, "unhandled type in value");
             }
         }};
 
