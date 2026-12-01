@@ -30,6 +30,11 @@ namespace Lexer
             if (s.front() == '+') // allows an optional '+'
             {
                 s.remove_prefix(1);
+
+                if (s.empty() || s[0] == '-' || s[0] == '+')
+                {
+                    throw("lexer error");
+                }
             }
 
             int64_t n{};
