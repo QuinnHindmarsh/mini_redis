@@ -1,17 +1,19 @@
 #include "server.h"
 #include "../store/store.h" // Store
 #include "fd.h"             // Fd
+#include "handle_client.h"  // Handle_client::handle_client
 #include "thread_pool.h"    // Thread_pool
-#include "handle_client.h"  // Thread_pool
 
 #include <arpa/inet.h>  // htons, htonl
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, SOMAXCONN
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, SOMAXCONN
 
 #include <cerrno>  // errno
 #include <cstdint> // uint16_t
+#include <cstdio>  // perror
 #include <string>
 #include <system_error> // std::system_error, std::generic_category
+#include <utility>      // std::move
 
 // Public
 Server::Server(uint16_t port, Thread_pool &pool, Store &store)
