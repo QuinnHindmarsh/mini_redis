@@ -1,0 +1,88 @@
+#include "server.h"
+#include "../store/store.h" // Store
+#include "fd.h"             // Fd
+#include "handle_client.h"  // Handle_client::handle_client
+#include "thread_pool.h"    // Thread_pool
+
+#include <arpa/inet.h>  // htons, htonl
+#include <netinet/in.h> // sockaddr_in, INADDR_ANY
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, SOMAXCONN
+
+#include <cerrno>  // errno
+#include <cstdint> // uint16_t
+#include <cstdio>  // perror
+#include <string>
+#include <system_error> // std::system_error, std::generic_category
+#include <utility>      // std::move
+
+// Public
+Server::Server(uint16_t port, Thread_pool &pool, Store &store)
+    : m_pool(pool), m_store(store)
+{
+    initialise_listener(port);
+}
+
+void Server::run()
+{
+    while (true)
+    {
+        // spins untill accepted
+        Fd client = Fd(accept(m_listen_fd.get(), nullptr, nullptr)); // nullptr, nullptr. accept anyone
+
+        if (client.get() == -1)
+        {
+            perror("accept");
+            continue;
+        }
+        Handle_client::handle_client(std::move(client), m_store);
+    }
+}
+
+// Private
+[[noreturn]] void Server::throw_error(const std::string &s)
+{
+    // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
+    int err = errno;
+    throw std::system_error(err, std::generic_category(), s);
+}
+
+void Server::initialise_listener(uint16_t port)
+{
+    // AF_INET = IPv4, SOCK_STREAM = TCP
+    // socket() returns a new FD, or -1 if it fails. reset() closes any old listener first.
+    m_listen_fd.reset(socket(AF_INET, SOCK_STREAM, 0));
+    if (!m_listen_fd.is_valid())
+    {
+        throw_error("socket");
+    }
+
+    sockaddr_in server_address{};
+    server_address.sin_family = AF_INET; // IPv4
+    // htons = host-to-network-short
+    // htonl = host to network long
+    // both just ensure endianness is correct (e.g. converts to big-endian)
+    server_address.sin_port = htons(port);
+    server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (Wi-Fi, localhost, Ethernet etc.)
+
+    constexpr int one{1};
+    // sets socket options
+    //  SOL_SOCKET = socket level
+    //  SO_REUSEADDR = general settings. Time wait fix
+    if (setsockopt(m_listen_fd.get(), SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)) == -1)
+    {
+        throw_error("set socket option");
+    }
+
+    // connects the address to the socket
+    if (bind(m_listen_fd.get(), reinterpret_cast<sockaddr *>(&server_address), sizeof(server_address)) == -1)
+    {
+        throw_error("bind");
+    }
+    // listen opens up the socket to clients - if a client connects before accept(listen_fd) then it is added to a queue
+    // the oldest client is then taken when accept() is called/accept blocks until a new client joins
+    // SOMAXCONN - allows the waiting queue to contain the max amount of clients in the backlog.
+    if (listen(m_listen_fd.get(), SOMAXCONN) == -1)
+    {
+        throw_error("listen");
+    }
+}

@@ -8,14 +8,83 @@
 - Commands are received and sent as strings.
 - Clients and server both use ':' to indicate a value is an integer and '$' for a string.
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
-- For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
-- To include a literal quote in a key, escape it with `\"`, e.g. `SET $"say \"hi\"" value` creates the key `say "hi"`.
 
 ## Progress/current state
+
+### soon: 
+- [X] Parser tests 
+- [X] Lexer tests
+- [ ] Value_util:: tests
+- [ ] Other unit tests, end to end tests (lower priority)
+- [ ] RAII class for FDs
+- [ ] Improve error messages/handling
+- [X] Add test directory to readme
+- [X] Fix typos
+
+
+### Understanding the basics of sockets: 
+#### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
 - Client successfully interacts with the ping/pong server
-- Initial headers required to support SET/GET implemented. No implementaiton yet. No AOFwriter header yet, this will be added later.
- 
+
+### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
+#### Completed
+- Initial headers for each file.
+- Initial implementations for:
+    - [ ] main.cpp 
+    - [x] server.cpp
+    - [ ] thread_pool.cpp
+    - [x] lexer.cpp
+    - [x] parser.cpp
+    - [x] execute.cpp
+    - [x] store.cpp 
+- error handling will be dealt with after the basics work.
+
+## Code structure 
+```
+mini_redis/
+├── .gitignore
+├── readme.md
+├── src/
+│   ├── core/
+│   │   └── main.cpp
+│   ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
+│   │   ├── mock_client.cpp
+│   │   └── mock_server.cpp
+│   ├── net/ - Directly dealing with the client
+│   │   ├── server.cpp
+│   │   ├── server.h
+│   │   └── thread_pool.h
+│   ├── protocol/ - Structure/syntax of the commands
+│   │   ├── lexer.cpp
+│   │   ├── lexer.h
+│   │   ├── parser.cpp
+│   │   └── parser.h
+│   ├── store/ - Responsible for the main in-memory storage
+│   │   ├── execute.cpp
+│   │   ├── execute.h
+│   │   ├── store.cpp
+│   │   └── store.h
+│   └── types/ - Custom types used throughout the project.
+│       ├── command.h
+│       ├── keyword.h
+│       ├── token.h
+│       └── value.h
+└── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── lexer_test.cpp
+    └── parser_test.cpp
+```
+
+
+## General design decisions
+- Keys are typed, $1 and :1 are different keys.
+- Order of commands does matter - Keyword must be first and arguments have a dedicated order
+- Requests are newline-terminated: one command per line. A raw '\n' always ends a command, even inside quotes.
+    - The server strips the '\n' before lexing, so the lexer and parser never see one.
+    - Replies are also one per line, ending in '\n'.
+- Max request line is 16 KiB. A longer line with no '\n' gets -ERR and the connection is closed.
+- If a client disconnects partway through a line (bytes with no '\n' yet), those bytes are dropped and never run.
+
 ## Planned parts
 
 ### 0. Client
@@ -37,9 +106,7 @@
 - Single producer, multiple consumers (SPMC) pattern.
 
 ### 3. Tokeniser/Parser
-- Tokenises the raw string received from the client, finds the tokens it contains and their matching lexemes. If N tokens are expected, the Nth token is all characters from the (N-1)th token to the end of the line.
-- e.g. `SET :5 $ABC SET 10 DEF` would treat `ABC SET 10 DEF` as one token.
-- e.g. `GET $multiple words` would treat `multiple words` as one token.
+- Tokenises the raw string received from the client, finds the tokens it contains and their matching lexemes. 
 - Parses the token list to ensure it conforms to the grammar rules (including type checking).
 
 ### 4. Execute
@@ -77,11 +144,13 @@
 - Increments the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of 1.
 - If the value of key is non-numeric it returns -ERR.
+- If it would overflow, returns -ERR.
 
 ### DECR key -> :new_value, -ERR
 - Decrements the value of 'key' by one if it exists and the value is numeric.
 - If no key exists, creates a key with the value of -1.
 - If the value of key is non-numeric it returns -ERR.
+- If it would overflow, returns -ERR.
 
 ### API clarification
 - All commands can return -ERR if the number of arguments is incorrect or a type does not match.
@@ -107,7 +176,7 @@ exists(":1") // :1
 
 type(":1")   // +int
 type("$a")   // _
-type("$multiple words") // +int (see 3. Tokeniser/Parser if you are confused why this works)
+type("$\"multiple words\"") 
 
 set(":2", ":2") // +OK
 incr(":2")   // :3
@@ -120,7 +189,97 @@ decr(":2")   // :2
 
 set("$3")        // -ERR
 set("$a", ":abc") // -ERR
+get("$a", ":abc") // -ERR
+
 ```
+
+## Lexer/grammar explanation 
+### Keywords are not case sensitive, values are
+- e.g. GET $abc = get $abc
+- GET $ABC != GET $abc
+
+### Multi word strings (i.e. quoted strings)
+- For a value to be a multi-word string, quotes must be used.
+- Any string where the first character after the first $ is a quote is considered a quoted string.
+- e.g. `SET $"key name" value`
+- The quotes themselves are not considered part of the key.
+
+#### Escape chars
+- Can only be used inside quoted strings.
+- \" is a quote and \\ is a slash.
+    - This allows you to use quote literals inside strings. 
+    - $"\"Hello World\" - Me" becomes "Hello World" - Me 
+- \n is not supported currently. This ends the command even inside qoutes.
+- Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
+- Outside of a quoted string every char/digit is treated as the char literal
+
+### Empty inputs
+- An empty input is a parser error. 
+- An empty string or integer is a lexer error.
+    - Not accepted:
+        - $
+        - $"" (quoted string with no spaces) 
+        - :
+        - :+
+        - :-
+    - Accepted: 
+        - $" " (quoted string containing 1 space)  
+        - :0 
+
+### Whitespace
+- \t,\r and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
+    - i.e. SET \t \r :5      :6
+    - is passed as SET, 5, 6. 
+- \n is not whitespace: it ends the command (see General design decisions).
+- \r is whitespace so clients that end lines with \r\n (e.g. telnet) work: the server strips the \n and the lexer skips the \r.
+- With quoted strings, tokens can be delimited without whitespace. 
+    - $"abc"$def -> abc, def
+    - $"abc":1 -> abc, 1
+    - $"abc"get -> abc, KEYWORD_GET
+    - $"abc"def -> throws, def is not a keyword
+
+
+### Misc
+- Type indicators can be used inside strings with no escape 
+    - $$a -> $a
+    - $:a -> :a
+- The Lexer throws an error on numeric overflow/underflow. 
+- 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
+- Integers are of the form of (+|-)?[0-9]+. Leading zeros are dropped
+    - Valid: 
+        - +511, -521, 5333
+        - +0, -0, 0
+        - 00000010
+        - -9223372036854775808
+        - 9223372036854775807
+    - Invalid: 
+        - ++4, --4, +-4
+        - 5.10
+        - 5+4, 5 + 4
+        - -9223372036854775809 (underflow)
+        - 9223372036854775808 (overflow)
+- Keywords can be used as values
+    - $set, $"get" are valid -> however this is bad practice
+
+#### lexer vs parser errors
+- types/overflow/format  -> lexer error
+    - :10a, :9223372036854775808, :++4
+- Empty value -> lexer error
+    - :,$, $""
+- No tokens in input -> parser error
+    - entirety of input is whitespace 
+- Incorrectly spelt keywords -> Lexer error
+    - dicr, se t
+- Wrong amount of arguments -> Parser
+    - Get $abc $Def
+    - Get
+    - Set :10
+- Multiple keywords -> Parser
+    - Get Set :10 :11 :12
+- No keywords -> parser
+    - :10 $a
+- Overflow/underflow with INCR/DECR -> undecided, likely Executor
+- Incorrect types with INCR/DECR -> undecided, likely Executor
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
@@ -128,3 +287,4 @@ set("$a", ":abc") // -ERR
 - Change jobs from one per connection to one per request, so more than 12 clients can be served at once. This needs per-connection ordering, since two requests from the same client could run on different workers and reply out of order.
 - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
 - Support for more types.
+- Pipe operator (pipe get into set etc)

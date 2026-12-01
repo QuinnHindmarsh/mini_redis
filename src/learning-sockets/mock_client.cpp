@@ -1,11 +1,13 @@
-#include <sys/socket.h> // socket, connect, send, recv
-#include <netinet/in.h> // sockaddr_in, htons
-#include <arpa/inet.h>  // inet_pton
-#include <unistd.h>     // close
-#include <cstdio>
-#include <string_view>
+#include <arpa/inet.h>  // inet_pton, htons
+#include <netinet/in.h> // sockaddr_in
+#include <sys/socket.h> // socket, connect, send, recv, MSG_NOSIGNAL
+#include <sys/types.h>  // ssize_t
+
 #include <array>
-#include <iostream>
+#include <cstddef>     // std::size_t
+#include <cstdio>      // perror
+#include <iostream>    // std::cout
+#include <string_view>
 
 int main()
 {
@@ -40,11 +42,16 @@ int main()
 
     std::array<char, 1024> buffer{};
     ssize_t bytes_read = recv(sender_fd, buffer.data(), buffer.size(), 0);
-    if (bytes_read == 0){
+    if (bytes_read == 0)
+    {
         std::cout << "No response" << '\n';
-    } else if(bytes_read == -1){
-        perror("recv"); 
-    } else{
+    }
+    else if (bytes_read == -1)
+    {
+        perror("recv");
+    }
+    else
+    {
         std::string_view server_message{buffer.data(), static_cast<std::size_t>(bytes_read)};
         std::cout << server_message << '\n';
     }
