@@ -10,6 +10,18 @@
 - In its replies the server uses '+' to indicate a keyword, '-' an error and '_' as null.
 
 ## Progress/current state
+
+### TODO: 
+- [ ] Parser tests 
+- [ ] Lexer tests
+- [ ] Value_util:: 
+- [ ] Other unit tests, end to end tests (lower priority)
+- [ ] RAII class for FDs
+- [ ] Improve error messages/handling
+- [ ] Add test directory to readme
+- [ ] fix typos
+
+
 ### Understanding the basics of sockets: 
 #### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
@@ -175,8 +187,8 @@ get("$a", ":abc") // -ERR
 
 ## Lexer/gramer explanation 
 ### Keywords are not case sensative values are
-- i.e.GET abc = get abc
-- GET ABC != GET abc
+- i.e.GET $abc = get abc
+- GET $ABC != GET abc
 
 ### Multi word strings (i.e. qouted strings)
 - For a value to be a multi-word string, quotes must be used.
@@ -222,7 +234,7 @@ get("$a", ":abc") // -ERR
     - $:a -> :a
 - The Lexer throws an error on numeric overflow/underflow. 
 - 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
-- Integers are of the form of (+|-)?[0..9]+. Leading zeros are dropped
+- Integers are of the form of (+|-)?[0-9]+. Leading zeros are dropped
     - Valid: 
         - +511, -521, 5333
         - +0, -0, 0
