@@ -3,14 +3,14 @@
 #include <cstddef>            // size_t
 #include <functional>         // std::function
 #include <mutex>              // std::mutex
-#include <queue>              // std::queue. TODO: replace with my own RB
+#include <queue>              // std::queue. SOMEDAY: replace with my own RB
 #include <thread>             // std::thread
 #include <vector>
 
 class Thread_pool
 {
 public:
-    // TODO: stubbing out temporarily to get compiling
+    // soon: stubbing out temporarily to get compiling
     explicit Thread_pool(size_t thread_count [[maybe_unused]] = 12) {}
     ~Thread_pool() {}
 

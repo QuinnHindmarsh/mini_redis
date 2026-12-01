@@ -90,7 +90,7 @@ TEST(ParserSet, SameTextDifferentTypes)
 
 // ---------- wrong number of args ----------
 
-// TODO: update when the parser's error type changes
+// SOMEDAY: update when the parser's error type changes
 TEST(ParserArgCount, GetNoArgs)
 {
     const std::vector<Token> tokens{Keyword::get};

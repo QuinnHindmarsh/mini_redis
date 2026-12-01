@@ -32,7 +32,7 @@ Server::~Server()
     }
 }
 
-[[noreturn]] void Server::throw_error(std::string s)
+[[noreturn]] void Server::throw_error(const std::string& s)
 {
     int err = errno;
     if (m_listen_fd != -1)
@@ -42,7 +42,7 @@ Server::~Server()
     throw std::system_error(err, std::generic_category(), s);
 }
 // main event loop, one for each client. controls the flow of the program
-// TODO: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
+// SOON: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
 void Server::handle_client(int client_fd)
 {
     // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.

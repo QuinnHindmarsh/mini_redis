@@ -124,7 +124,7 @@ namespace Lexer
         std::vector<std::string> input_split = split_string(input);
         std::vector<Token> tokens{};
 
-        // TODO: each token is copied up to 3 times (this loop, make_keyword_token's by-value param, from_string_optional). Use const std::string & here and take std::string_view in the make_*_token helpers.
+        // soon: each token is copied up to 3 times (this loop, make_keyword_token's by-value param, from_string_optional). Use const std::string & here and take std::string_view in the make_*_token helpers.
         for (std::string s : input_split)
         {
             switch (s[0])

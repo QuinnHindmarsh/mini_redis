@@ -1,7 +1,7 @@
 #pragma once
 #include "../types/value.h" // Value, Value_or_null
 
-#include <unordered_map> // TODO: replace with my own open_map
+#include <unordered_map> // someday: replace with my own open_map
 
 class Store
 {

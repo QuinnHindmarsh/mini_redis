@@ -11,7 +11,7 @@
 
 ## Progress/current state
 
-### TODO: 
+### soon: 
 - [X] Parser tests 
 - [X] Lexer tests
 - [ ] Value_util:: tests

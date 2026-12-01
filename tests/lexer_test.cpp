@@ -9,7 +9,7 @@
 #include <limits>  // std::numeric_limits
 #include <vector>
 
-// TODO: update every EXPECT_THROW when I fix the type of error. Checking only the type means a
+// SOMEDAY: update every EXPECT_THROW when I fix the type of error. Checking only the type means a
 // throw test can pass for the wrong reason (any lexer error is a const char *).
 
 // ---------- keywords ----------

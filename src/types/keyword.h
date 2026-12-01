@@ -18,7 +18,6 @@ enum class Keyword : size_t
 namespace Keyword_util
 {
 
-    // TODO: namespace-scope constexpr in a header gives each .cpp its own copy. Use inline constexpr, as value.h already does.
     inline constexpr std::array<size_t, 2> arg_count{/* set */ 2, /* get */ 1}; // excludes num_keywords
     inline constexpr std::array<std::string_view, 2> names{/* set */ "SET", /* get */ "GET"};
 
