@@ -7,6 +7,7 @@
 
 // Every error the project throws. docs/errors.md lists each code and its reason: keep the two in sync.
 // No `default:` in the switches below, so -Wswitch flags any code added here but not given an id/reason.
+// New codes go above `count`, which must stay the final entry.
 enum class Error_code
 {
     // Lexer
@@ -31,6 +32,9 @@ enum class Error_code
     server_setsockopt_failed,
     server_bind_failed,
     server_listen_failed,
+
+    // Not a real code: the number of codes. Must stay last.
+    count,
 };
 
 namespace Error_util
@@ -58,6 +62,8 @@ namespace Error_util
         case Error_code::server_setsockopt_failed:   return "SERVER002";
         case Error_code::server_bind_failed:         return "SERVER003";
         case Error_code::server_listen_failed:       return "SERVER004";
+
+        case Error_code::count:                      break; // not a real code
         }
         std::unreachable();
     }
@@ -84,6 +90,8 @@ namespace Error_util
         case Error_code::server_setsockopt_failed:   return "could not set the listening socket's options";
         case Error_code::server_bind_failed:         return "could not bind the listening socket to the port";
         case Error_code::server_listen_failed:       return "could not start listening on the socket";
+
+        case Error_code::count:                      break; // not a real code
         }
         std::unreachable();
     }
