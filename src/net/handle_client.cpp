@@ -80,7 +80,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                     std::vector<Token> tokens = Lexer::tokenise(current_message);
                     Command cmd = Parser::parse(tokens);
                     std::string response = Executor::execute(cmd, store);
-                    send_all(client_fd, response);
+                    send_all(client_fd, response + '\n');
                 }
                 catch (...)
                 {
