@@ -14,6 +14,7 @@ int main()
     Server server{port, thread_pool, store};
 
     std::cout << "It got this far?" << '\n';
+    server.run();
 
     return 0;
 }

@@ -18,6 +18,8 @@ public:
     Server &operator=(const Server &other) = delete; // copy assignment
     Server &operator=(Server &&other) = delete;      // move assignment
 
+    void run(); // loops forever accepting clients
+
 private:
     Fd m_listen_fd{};
     Thread_pool &m_pool;

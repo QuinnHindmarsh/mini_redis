@@ -2,6 +2,7 @@
 #include "../store/store.h" // Store
 #include "fd.h"             // Fd
 #include "thread_pool.h"    // Thread_pool
+#include "handle_client.h"  // Thread_pool
 
 #include <arpa/inet.h>  // htons, htonl
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
@@ -12,19 +13,36 @@
 #include <string>
 #include <system_error> // std::system_error, std::generic_category
 
+// Public
 Server::Server(uint16_t port, Thread_pool &pool, Store &store)
     : m_pool(pool), m_store(store)
 {
     initialise_listener(port);
 }
 
+void Server::run()
+{
+    while (true)
+    {
+        // spins untill accepted
+        Fd client = Fd(accept(m_listen_fd.get(), nullptr, nullptr)); // nullptr, nullptr. accept anyone
+
+        if (client.get() == -1)
+        {
+            perror("accept");
+            continue;
+        }
+        Handle_client::handle_client(std::move(client), m_store);
+    }
+}
+
+// Private
 [[noreturn]] void Server::throw_error(const std::string &s)
 {
     // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
     int err = errno;
     throw std::system_error(err, std::generic_category(), s);
 }
-
 
 void Server::initialise_listener(uint16_t port)
 {
