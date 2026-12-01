@@ -30,6 +30,8 @@
 mini_redis/
 ├── .gitignore
 ├── readme.md
+├── docs/
+│   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
 │   │   └── main.cpp
@@ -52,10 +54,12 @@ mini_redis/
 │   │   └── store.h
 │   └── types/ - Custom types used throughout the project.
 │       ├── command.h
+│       ├── error.h - Error (the one exception type) and Error_code
 │       ├── keyword.h
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
     ├── lexer_test.cpp
     └── parser_test.cpp
 ```
@@ -194,7 +198,7 @@ get("$a", ":abc") // -ERR
 - \" is a quote and \\ is a slash.
     - This allows you to use quote literals inside strings. 
     - $"\"Hello World\" - Me" becomes "Hello World" - Me 
-- \n is not supported currently. This ends the command even inside qoutes.
+- \n is not supported currently. This ends the command even inside quotes.
 - Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
 - Outside of a quoted string every char/digit is treated as the char literal
 

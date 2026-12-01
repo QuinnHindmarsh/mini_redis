@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "../types/command.h" // Command
+#include "../types/error.h"   // Error, Error_code
 #include "../types/keyword.h" // Keyword, Keyword_util::arg_count
 #include "../types/token.h"   // Token
 #include "../types/value.h"   // Value
@@ -16,30 +17,31 @@ namespace Parser
 
         void correct_structure(std::span<const Token> tokens)
         {
+            // TODO: tokens.empty() says the intent directly
             if (tokens.size() == 0)
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_empty_command};
             }
 
             if (!std::holds_alternative<Keyword>(tokens[0]))
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_missing_keyword};
             }
 
-            for (size_t i = 1; i < tokens.size(); ++i)
+            for (std::size_t i = 1; i < tokens.size(); ++i)
             {
                 if (!std::holds_alternative<Value>(tokens[i]))
                 {
-                    throw("Parser error");
+                    throw Error{Error_code::parser_unexpected_keyword};
                 }
             }
         }
 
-        void confirm_num_args(std::span<const Token> tokens, size_t n)
+        void confirm_num_args(std::span<const Token> tokens, std::size_t n)
         {
             if (tokens.size() - 1 != n)
             {
-                throw("Parser error");
+                throw Error{Error_code::parser_wrong_arg_count};
             }
         }
 
@@ -52,11 +54,11 @@ namespace Parser
 
         Command cmd{};
         cmd.keyword = std::get<Keyword>(tokens[0]);
-        size_t num_args = Keyword_util::arg_count[std::to_underlying(cmd.keyword)];
+        std::size_t num_args = Keyword_util::arg_count[std::to_underlying(cmd.keyword)];
 
         confirm_num_args(tokens, num_args);
 
-        for (size_t i{1}; i < tokens.size(); ++i)
+        for (std::size_t i{1}; i < tokens.size(); ++i)
         {
             cmd.args.push_back(std::get<Value>(tokens[i]));
         }

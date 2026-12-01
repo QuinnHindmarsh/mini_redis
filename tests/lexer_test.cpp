@@ -1,16 +1,15 @@
 #include "../src/protocol/lexer.h" // Lexer::tokenise
+#include "../src/types/error.h"    // Error_code
 #include "../src/types/keyword.h"  // Keyword
 #include "../src/types/token.h"    // Token
 #include "../src/types/value.h"    // Value
+#include "expect_error.h"          // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_THROW, EXPECT_TRUE
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE
 
 #include <cstdint> // int64_t
 #include <limits>  // std::numeric_limits
 #include <vector>
-
-// SOMEDAY: update every EXPECT_THROW when I fix the type of error. Checking only the type means a
-// throw test can pass for the wrong reason (any lexer error is a const char *).
 
 // ---------- keywords ----------
 
@@ -64,7 +63,7 @@ TEST(LexerKeyword, SetLeadingAndTrailingSpace)
 
 TEST(LexerKeyword, RejectsUnknownKeyword)
 {
-    EXPECT_THROW(Lexer::tokenise("GETS"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("GETS"), Error_code::lexer_unknown_keyword);
 }
 
 // ---------- GET commands ----------
@@ -265,47 +264,47 @@ TEST(LexerMultipleValues, TooManyArgsForSet)
 
 TEST(LexerNonNumericInt, LettersOnly)
 {
-    EXPECT_THROW(Lexer::tokenise(":abc"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":abc"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, TrailingLetter)
 {
-    EXPECT_THROW(Lexer::tokenise(":12b"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":12b"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, LetterInMiddle)
 {
-    EXPECT_THROW(Lexer::tokenise(":12b2"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":12b2"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, LeadingLetter)
 {
-    EXPECT_THROW(Lexer::tokenise(":b124"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":b124"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, Decimal)
 {
-    EXPECT_THROW(Lexer::tokenise(":1.5"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1.5"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, Hex)
 {
-    EXPECT_THROW(Lexer::tokenise(":0x10"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":0x10"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, Exponent)
 {
-    EXPECT_THROW(Lexer::tokenise(":1e3"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1e3"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, DoublePrefix)
 {
-    EXPECT_THROW(Lexer::tokenise("::1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("::1"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNonNumericInt, StringPrefixAfterIntPrefix)
 {
-    EXPECT_THROW(Lexer::tokenise(":$1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":$1"), Error_code::lexer_malformed_integer);
 }
 
 // ---------- prefix characters inside strings ----------
@@ -353,33 +352,33 @@ TEST(LexerPrefixInString, QuotedStringPrefix)
 
 TEST(LexerEmptyValue, StringPrefixOnly)
 {
-    EXPECT_THROW(Lexer::tokenise("$"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("$"), Error_code::lexer_empty_string);
 }
 
 TEST(LexerEmptyValue, EmptyQuotedString)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"")"), Error_code::lexer_empty_string);
 }
 
 TEST(LexerEmptyValue, EmptyQuotedStringInsideSet)
 {
-    EXPECT_THROW(Lexer::tokenise(R"(SET $a $"")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"(SET $a $"")"), Error_code::lexer_empty_string);
 }
 
 TEST(LexerEmptyValue, IntPrefixOnly)
 {
-    EXPECT_THROW(Lexer::tokenise(":"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":"), Error_code::lexer_empty_integer);
 }
 
 TEST(LexerEmptyValue, IntPrefixOnlyInsideSet)
 {
-    EXPECT_THROW(Lexer::tokenise("SET $a :"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("SET $a :"), Error_code::lexer_empty_integer);
 }
 
 // ':' and '1' are separate tokens, leaving an empty int
 TEST(LexerEmptyValue, SpaceAfterIntPrefix)
 {
-    EXPECT_THROW(Lexer::tokenise(": 1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(": 1"), Error_code::lexer_empty_integer);
 }
 
 // ---------- negative numbers ----------
@@ -410,17 +409,17 @@ TEST(LexerNegative, InsideSet)
 
 TEST(LexerNegative, RejectsSignWithoutDigits)
 {
-    EXPECT_THROW(Lexer::tokenise(":-"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":-"), Error_code::lexer_empty_integer);
 }
 
 TEST(LexerNegative, RejectsDoubleSign)
 {
-    EXPECT_THROW(Lexer::tokenise(":--1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":--1"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerNegative, RejectsTrailingSign)
 {
-    EXPECT_THROW(Lexer::tokenise(":1-"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1-"), Error_code::lexer_malformed_integer);
 }
 
 // ---------- explicitly positive numbers ----------
@@ -445,27 +444,27 @@ TEST(LexerPositive, PositiveZeroIsZero)
 
 TEST(LexerPositive, RejectsSignWithoutDigits)
 {
-    EXPECT_THROW(Lexer::tokenise(":+"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":+"), Error_code::lexer_empty_integer);
 }
 
 TEST(LexerPositive, RejectsDoubleSign)
 {
-    EXPECT_THROW(Lexer::tokenise(":++1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":++1"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerPositive, RejectsPlusThenMinus)
 {
-    EXPECT_THROW(Lexer::tokenise(":+-1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":+-1"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerPositive, RejectsMinusThenPlus)
 {
-    EXPECT_THROW(Lexer::tokenise(":-+1"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":-+1"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerPositive, RejectsTrailingSign)
 {
-    EXPECT_THROW(Lexer::tokenise(":1+"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1+"), Error_code::lexer_malformed_integer);
 }
 
 // ---------- overflow ----------
@@ -484,23 +483,23 @@ TEST(LexerOverflow, MaxWithPlusFits)
 
 TEST(LexerOverflow, RejectsMaxPlusOne)
 {
-    EXPECT_THROW(Lexer::tokenise(":9223372036854775808"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":9223372036854775808"), Error_code::lexer_integer_out_of_range);
 }
 
 TEST(LexerOverflow, RejectsMaxPlusOneWithPlus)
 {
-    EXPECT_THROW(Lexer::tokenise(":+9223372036854775808"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":+9223372036854775808"), Error_code::lexer_integer_out_of_range);
 }
 
 // fits in uint64_t but not int64_t
 TEST(LexerOverflow, RejectsUint64Max)
 {
-    EXPECT_THROW(Lexer::tokenise(":18446744073709551615"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":18446744073709551615"), Error_code::lexer_integer_out_of_range);
 }
 
 TEST(LexerOverflow, RejectsFarTooLarge)
 {
-    EXPECT_THROW(Lexer::tokenise(":99999999999999999999999999"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":99999999999999999999999999"), Error_code::lexer_integer_out_of_range);
 }
 
 // ---------- underflow ----------
@@ -513,68 +512,68 @@ TEST(LexerUnderflow, MinFits)
 
 TEST(LexerUnderflow, RejectsMinMinusOne)
 {
-    EXPECT_THROW(Lexer::tokenise(":-9223372036854775809"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":-9223372036854775809"), Error_code::lexer_integer_out_of_range);
 }
 
 TEST(LexerUnderflow, RejectsFarTooSmall)
 {
-    EXPECT_THROW(Lexer::tokenise(":-99999999999999999999999999"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":-99999999999999999999999999"), Error_code::lexer_integer_out_of_range);
 }
 
 // ---------- unterminated quotes ----------
 
 TEST(LexerUnterminatedQuote, Word)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"abc)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"abc)"), Error_code::lexer_unterminated_quote);
 }
 
 TEST(LexerUnterminatedQuote, OpeningQuoteOnly)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($")"), Error_code::lexer_unterminated_quote);
 }
 
 TEST(LexerUnterminatedQuote, MultipleWords)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"abc def)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"abc def)"), Error_code::lexer_unterminated_quote);
 }
 
 // the only closing quote is escaped, so it is part of the string
 TEST(LexerUnterminatedQuote, EscapedClosingQuote)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"abc\")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"abc\")"), Error_code::lexer_unterminated_quote);
 }
 
 // the quote swallows the rest of the line, including :1
 TEST(LexerUnterminatedQuote, InsideSet)
 {
-    EXPECT_THROW(Lexer::tokenise(R"(SET $"abc :1)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"(SET $"abc :1)"), Error_code::lexer_unterminated_quote);
 }
 
 // ---------- strings without a prefix ----------
 
 TEST(LexerNoPrefix, Word)
 {
-    EXPECT_THROW(Lexer::tokenise("abc"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("abc"), Error_code::lexer_unknown_keyword);
 }
 
 TEST(LexerNoPrefix, Digits)
 {
-    EXPECT_THROW(Lexer::tokenise("123"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("123"), Error_code::lexer_unknown_keyword);
 }
 
 TEST(LexerNoPrefix, KeyOfGet)
 {
-    EXPECT_THROW(Lexer::tokenise("GET abc"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("GET abc"), Error_code::lexer_unknown_keyword);
 }
 
 TEST(LexerNoPrefix, ValueOfSet)
 {
-    EXPECT_THROW(Lexer::tokenise("SET $abc def"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("SET $abc def"), Error_code::lexer_unknown_keyword);
 }
 
 TEST(LexerNoPrefix, Quoted)
 {
-    EXPECT_THROW(Lexer::tokenise(R"("abc def")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"("abc def")"), Error_code::lexer_unknown_keyword);
 }
 
 // ---------- empty input ----------
@@ -624,7 +623,7 @@ TEST(LexerEscape, EscapedBackslashBeforeClosingQuote)
 // the backslash has nothing to escape and there is no closing quote
 TEST(LexerEscape, TrailingBackslashIsUnterminated)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"abc\)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"abc\)"), Error_code::lexer_unterminated_quote);
 }
 
 // the whole string is one escaped backslash
@@ -637,7 +636,7 @@ TEST(LexerEscape, OnlyEscapedBackslash)
 // the only quote after the opening one is escaped, so the string never closes
 TEST(LexerEscape, OnlyEscapedQuoteIsUnterminated)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"\")"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"\")"), Error_code::lexer_unterminated_quote);
 }
 
 TEST(LexerEscape, EscapedDollar)
@@ -748,7 +747,7 @@ TEST(LexerNearEmptyValue, SingleCharString)
 // the empty string is still rejected when another token follows with no space
 TEST(LexerNearEmptyValue, RejectsEmptyQuotedThenString)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($""$a)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($""$a)"), Error_code::lexer_empty_string);
 }
 
 // ---------- whitespace as a delimiter (README: Whitespace) ----------
@@ -762,17 +761,17 @@ TEST(LexerWhitespace, ReadmeExample)
 // no whitespace, so GET$abc is one word, and it is not a keyword
 TEST(LexerWhitespace, RejectsKeywordJoinedToValue)
 {
-    EXPECT_THROW(Lexer::tokenise("GET$abc"), const char *);
+    EXPECT_ERROR(Lexer::tokenise("GET$abc"), Error_code::lexer_unknown_keyword);
 }
 
 TEST(LexerWhitespace, RejectsIntJoinedToInt)
 {
-    EXPECT_THROW(Lexer::tokenise(":1:2"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1:2"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerWhitespace, RejectsIntJoinedToString)
 {
-    EXPECT_THROW(Lexer::tokenise(":1$a"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":1$a"), Error_code::lexer_malformed_integer);
 }
 
 // ---------- no whitespace needed after a closing quote (README: Whitespace) ----------
@@ -803,7 +802,7 @@ TEST(LexerAfterQuote, QuotedString)
 
 TEST(LexerAfterQuote, RejectsNonKeyword)
 {
-    EXPECT_THROW(Lexer::tokenise(R"($"abc"def)"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(R"($"abc"def)"), Error_code::lexer_unknown_keyword);
 }
 
 // ---------- integer form (README: Misc) ----------
@@ -828,18 +827,18 @@ TEST(LexerIntForm, Readme5333)
 
 TEST(LexerIntForm, RejectsReadmeDecimal)
 {
-    EXPECT_THROW(Lexer::tokenise(":5.10"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":5.10"), Error_code::lexer_malformed_integer);
 }
 
 TEST(LexerIntForm, RejectsPlusBetweenDigits)
 {
-    EXPECT_THROW(Lexer::tokenise(":5+4"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":5+4"), Error_code::lexer_malformed_integer);
 }
 
 // splits into :5, + and 4; + and 4 have no prefix
 TEST(LexerIntForm, RejectsSpacedSum)
 {
-    EXPECT_THROW(Lexer::tokenise(":5 + 4"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":5 + 4"), Error_code::lexer_unknown_keyword);
 }
 
 // ---------- leading zeros are dropped (README: Misc) ----------
@@ -883,5 +882,5 @@ TEST(LexerLeadingZeros, MinFits)
 
 TEST(LexerLeadingZeros, RejectsOverflow)
 {
-    EXPECT_THROW(Lexer::tokenise(":0009223372036854775808"), const char *);
+    EXPECT_ERROR(Lexer::tokenise(":0009223372036854775808"), Error_code::lexer_integer_out_of_range);
 }

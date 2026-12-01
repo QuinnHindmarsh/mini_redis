@@ -4,6 +4,7 @@
 #include "../store/execute.h"   // Executor::execute
 #include "../store/store.h"     // Store
 #include "../types/command.h"   // Command
+#include "../types/error.h"     // Error
 #include "../types/token.h"     // Token
 #include "fd.h"                 // Fd
 
@@ -47,20 +48,20 @@ namespace
 // client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
 void Handle_client::handle_client(Fd client_fd, Store &store)
 {
-    // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
     std::array<char, 1024> buffer{};
+    // TODO: unused, left over from the stub
     constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
     std::string current_message{};
 
     while (true)
     {
-        ssize_t bytes_recived = recv(client_fd.get(), buffer.data(), buffer.size(), 0);
-        if (bytes_recived == 0)
+        ssize_t bytes_received = recv(client_fd.get(), buffer.data(), buffer.size(), 0);
+        if (bytes_received == 0)
         {
             std::cout << "client disconnected" << '\n';
             break;
         }
-        else if (bytes_recived == -1)
+        else if (bytes_received == -1)
         {
             if (errno == EINTR)
                 continue;
@@ -68,13 +69,15 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
             break;
         }
 
-        // bytes_recived is >= 1 here (0 and -1 were handled above), so the cast to unsigned is safe
-        std::string_view received{buffer.data(), static_cast<std::size_t>(bytes_recived)};
+        // bytes_received is >= 1 here (0 and -1 were handled above), so the cast to unsigned is safe
+        std::string_view received{buffer.data(), static_cast<std::size_t>(bytes_received)};
 
         for (char c : received)
         {
             if (c == '\n')
             {
+                // TODO: send_all's return value is ignored. If it returns false the client is gone:
+                //       stop the loop instead of waiting for the next recv to fail.
                 try
                 {
                     std::vector<Token> tokens = Lexer::tokenise(current_message);
@@ -82,14 +85,23 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                     std::string response = Executor::execute(cmd, store);
                     send_all(client_fd, response + '\n');
                 }
+                catch (const Error &e)
+                {
+                    // e.g. "-ERR LEXER006 unknown keyword: GETS"
+                    send_all(client_fd, std::string{"-ERR "} + e.what() + '\n');
+                }
                 catch (...)
                 {
-                    send_all(client_fd, "Error encounterd");
+                    // anything that isn't ours (e.g. std::bad_alloc): reply rather than let it kill the server
+                    send_all(client_fd, "-ERR\n");
                 }
+                // TODO: clear() empties it but keeps the allocated buffer for the next line; = {} may free it
                 current_message = {};
             }
             else
             {
+                // TODO: the readme says max line is 16 KiB, then -ERR and close. Nothing enforces it,
+                //       so a client that never sends '\n' grows current_message until memory runs out.
                 current_message.push_back(c);
             }
         }

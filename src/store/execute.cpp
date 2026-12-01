@@ -1,5 +1,6 @@
 #include "execute.h"
 #include "../types/command.h" // Command
+#include "../types/error.h"   // Error, Error_code
 #include "../types/keyword.h" // Keyword
 #include "../types/value.h"   // Value_util::to_string
 #include "store.h"            // Store
@@ -22,7 +23,7 @@ namespace Executor
         case Keyword::num_keywords:
             break;
         }
-        throw("Case not implemented yet - execute.cpp");
+        throw Error{Error_code::executor_not_implemented};
     }
 
 }
