@@ -187,7 +187,8 @@ get("$a", ":abc") // -ERR
 #### Escape chars
 - Can only be used inside qouted strings.
 - \" is a qoute and \\ is a slash.
-    - This allows you to use qoute litterals inside strings. e.g. $"\" Hello World\" - Me" becomes "Hello world" - Me 
+    - This allows you to use qoute litterals inside strings. 
+    - $"\"Hello World\" - Me" becomes "Hello World" - Me 
 - Any other following char after a a slash just becomes its litteral, e.g. "\a" becomes "a"
 - Outside of a qouted string every char/digit is treated as the char literal
 
@@ -210,22 +211,30 @@ get("$a", ":abc") // -ERR
     - is passed as SET, 5, 6. 
 - With qouted strings tokens can be deliminated without whitspace. 
     - $"abc"$def -> abc, def
+    - $"abc":1 -> abc, 1
+    - $"abc"get -> abc, KEYWORD_GET
+    - $"abc"def -> thorws, def is not a keyword
 
 
 ### Misc
 - Type indicators can be used inside strings with no escape 
     - $$a -> $a
     - $:a -> :a
-- The Lexer throws an error on numeric overflow/underflow
-- Integers are of the form of (+|-)[0..9]*. Leading zeros are dropped
+- The Lexer throws an error on numeric overflow/underflow. 
+- 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
+- Integers are of the form of (+|-)?[0..9]+. Leading zeros are dropped
     - Valid: 
         - +511, -521, 5333
         - +0, -0, 0
         - 00000010
+        - -9223372036854775808
+        - 9223372036854775807
     - Invalid: 
         - ++4, --4, +-4
         - 5.10
-- 
+        - 5+4, 5 + 4
+        - -9223372036854775809 (underflow)
+        - 9223372036854775808 (overflow)
 
 
 
