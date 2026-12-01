@@ -44,8 +44,7 @@ namespace Value_util
             }
             else
             {
-                // TODO: a runtime throw for a case known at compile time; static_assert(false, "...") flags a new Value type at compile time (allowed in C++23).
-                throw("unhandled type in value");
+                static_assert(false, "unhandled type in value")
             }
         }};
 
@@ -59,8 +58,7 @@ namespace Value_util
         return std::visit(to_string_lambda, v);
     }
 
-    // TODO: copies v; take const Value &.
-    inline Value_or_null value_to_value_or_null(Value v)
+    inline Value_or_null value_to_value_or_null(const Value &v)
     {
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
