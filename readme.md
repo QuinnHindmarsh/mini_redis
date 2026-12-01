@@ -79,6 +79,11 @@ mini_redis/
 ## General design decisions
 - Keys are typed, $1 and :1 are different keys.
 - Order of commands does matter - Keyword must be first and arguments have a dedicated order
+- Requests are newline-terminated: one command per line. A raw '\n' always ends a command, even inside quotes.
+    - The server strips the '\n' before lexing, so the lexer and parser never see one.
+    - Replies are also one per line, ending in '\n'.
+- Max request line is 16 KiB. A longer line with no '\n' gets -ERR and the connection is closed.
+- If a client disconnects partway through a line (bytes with no '\n' yet), those bytes are dropped and never run.
 
 ## Planned parts
 
@@ -204,6 +209,7 @@ get("$a", ":abc") // -ERR
 - \" is a quote and \\ is a slash.
     - This allows you to use quote literals inside strings. 
     - $"\"Hello World\" - Me" becomes "Hello World" - Me 
+- \n is not supported currently. This ends the command even inside qoutes.
 - Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
 - Outside of a quoted string every char/digit is treated as the char literal
 
@@ -221,9 +227,11 @@ get("$a", ":abc") // -ERR
         - :0 
 
 ### Whitespace
-- \t,\r,\n and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
-    - i.e. SET \t \n \r :5      :6
+- \t,\r and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
+    - i.e. SET \t \r :5      :6
     - is passed as SET, 5, 6. 
+- \n is not whitespace: it ends the command (see General design decisions).
+- \r is whitespace so clients that end lines with \r\n (e.g. telnet) work: the server strips the \n and the lexer skips the \r.
 - With quoted strings, tokens can be delimited without whitespace. 
     - $"abc"$def -> abc, def
     - $"abc":1 -> abc, 1

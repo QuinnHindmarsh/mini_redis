@@ -175,11 +175,11 @@ TEST(LexerString, EscapedBackslash)
     EXPECT_EQ(Lexer::tokenise(R"($"a\\b")"), expected);
 }
 
-// nc and telnet end lines with \r\n
+// telnet ends lines with \r\n. The server strips the \n, so the lexer sees a trailing \r.
 TEST(LexerString, CrlfLineEnding)
 {
     const std::vector<Token> expected{Keyword::get, Value{"abc"}};
-    EXPECT_EQ(Lexer::tokenise("GET $abc\r\n"), expected);
+    EXPECT_EQ(Lexer::tokenise("GET $abc\r"), expected);
 }
 
 // ---------- keywords passed as strings ----------
@@ -591,7 +591,7 @@ TEST(LexerEmpty, SpacesOnly)
 
 TEST(LexerEmpty, MixedWhitespaceOnly)
 {
-    EXPECT_TRUE(Lexer::tokenise(" \t\r\n ").empty());
+    EXPECT_TRUE(Lexer::tokenise(" \t\r ").empty());
 }
 
 // ---------- escapes inside quotes (README: Escape chars) ----------
@@ -719,12 +719,6 @@ TEST(LexerQuotedWhitespace, KeepsTab)
     EXPECT_EQ(Lexer::tokenise("$\"a\tb\""), expected);
 }
 
-TEST(LexerQuotedWhitespace, KeepsNewline)
-{
-    const std::vector<Token> expected{Value{"a\nb"}};
-    EXPECT_EQ(Lexer::tokenise("$\"a\nb\""), expected);
-}
-
 TEST(LexerQuotedWhitespace, KeepsCarriageReturn)
 {
     const std::vector<Token> expected{Value{"a\rb"}};
@@ -762,7 +756,7 @@ TEST(LexerNearEmptyValue, RejectsEmptyQuotedThenString)
 TEST(LexerWhitespace, ReadmeExample)
 {
     const std::vector<Token> expected{Keyword::set, Value{5}, Value{6}};
-    EXPECT_EQ(Lexer::tokenise("SET \t \n \r :5      :6"), expected);
+    EXPECT_EQ(Lexer::tokenise("SET \t \r :5      :6"), expected);
 }
 
 // no whitespace, so GET$abc is one word, and it is not a keyword

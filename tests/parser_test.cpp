@@ -197,7 +197,7 @@ TEST(ParserFromLexer, SetQuotedKey)
 // README whitespace example
 TEST(ParserFromLexer, SetMixedWhitespace)
 {
-    const Command cmd{Parser::parse(Lexer::tokenise("SET \t \n \r :5      :6"))};
+    const Command cmd{Parser::parse(Lexer::tokenise("SET \t \r :5      :6"))};
 
     EXPECT_EQ(cmd.keyword, Keyword::set);
     EXPECT_EQ(cmd.args, (std::vector<Value>{Value{5}, Value{6}}));
@@ -231,7 +231,7 @@ TEST(ParserFromLexer, EmptyInput)
 
 TEST(ParserFromLexer, WhitespaceOnlyInput)
 {
-    EXPECT_THROW(Parser::parse(Lexer::tokenise(" \t\r\n ")), const char *);
+    EXPECT_THROW(Parser::parse(Lexer::tokenise(" \t\r ")), const char *);
 }
 
 // README: wrong amount of arguments -> parser error
