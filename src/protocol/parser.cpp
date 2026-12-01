@@ -47,7 +47,9 @@ namespace Parser
 
     Command parse(std::span<const Token> tokens)
     {
-
+        if (tokens.size() == 0){
+            throw ("parser error");
+        }
         correct_structure(tokens);
 
         Command cmd{};
