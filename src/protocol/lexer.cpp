@@ -1,14 +1,19 @@
 #include "lexer.h"
-#include "../types/token.h"
+#include "../types/keyword.h" // Keyword, Keyword_util::from_string_optional
+#include "../types/token.h"   // Token
+#include "../types/value.h"   // Value
 
-#include <vector>
-#include <cctype>
-#include <ranges>
-#include <string_view>
-#include <cctype>
-#include <cstdint>
-#include <limits>
+#include <cctype>  // std::isdigit
+#include <cstddef> // std::size_t
+#include <cstdint> // int64_t, uint64_t
+#include <limits>  // std::numeric_limits
 #include <optional>
+#include <string>
+#include <string_view>
+#include <utility> // std::move
+#include <vector>
+#include <charconv>
+#include <stdexcept>
 
 namespace Lexer
 {
@@ -16,49 +21,28 @@ namespace Lexer
     namespace
     {
 
-        bool is_digit(char c)
-        {
-            return std::isdigit(static_cast<unsigned char>(c) != 0);
-        }
-
         Token make_int64_token(std::string_view s)
         {
-            int64_t cur_num{};
-            bool positive{true};
-            for (char c : s)
+            if (s.size() < 2 || s.front() != ':')
             {
-                if (c == '-' && cur_num == 0)
-                {
-                    positive = !positive;
-                    continue;
-                }
-                if (!is_digit(c))
-                {
-                    throw("lexer error");
-                }
+                throw("lexer error: bad integer");
+            }
+            s.remove_prefix(1); // skip ':'
 
-                int digit = c - '0';
-
-                if (positive)
-                {
-                    if (cur_num > (std::numeric_limits<int64_t>::max() - digit) / 10)
-                    {
-                        throw("lexer error");
-                    }
-                }
-                else
-                {
-                    if (cur_num < (std::numeric_limits<int64_t>::min() + digit) / 10)
-                    {
-                        throw("lexer error");
-                    }
-                }
-                cur_num *= 10;
-                cur_num += digit;
+            if (s.front() == '+') // allows an optional '+'
+            {
+                s.remove_prefix(1);
             }
 
-            Value v{positive ? cur_num : -cur_num};
-            return v;
+            int64_t n{};
+            auto [ptr, ec]{std::from_chars(s.data(), s.data() + s.size(), n)};
+
+            if (ec != std::errc{} || ptr != s.data() + s.size())
+            {
+                throw("lexer error: bad integer");
+            }
+
+            return Value{n};
         }
 
         Token make_string_token(std::string_view s)
@@ -67,20 +51,15 @@ namespace Lexer
             {
                 throw("lexer error");
             }
-            s.remove_prefix(1); // "remove $"
-            if (s[1] == '"')
-            {
-                s.remove_prefix(1); // remove opening qoutes;
-                s.remove_suffix(1); // remove closeing qoutes
-            }
+            s.remove_prefix(1); // removes '$'
             Value v{static_cast<std::string>(s)};
             return v;
         }
 
-        Token make_keyword_token(std::string_view s)
+        Token make_keyword_token(std::string s)
         {
-            std::string new_s{s};
-            std::optional<Keyword> result = Keyword_util::from_string_optional(new_s);
+
+            std::optional<Keyword> result = Keyword_util::from_string_optional(s);
             if (!result.has_value())
             {
                 throw("lexer error");
@@ -89,10 +68,10 @@ namespace Lexer
             return result.value();
         }
 
-        std::vector<std::string_view> split_string(std::string_view input)
+        std::vector<std::string> split_string(std::string_view input)
         {
             constexpr std::string_view ws{" \t\r\n"};
-            std::vector<std::string_view> result;
+            std::vector<std::string> result;
 
             std::size_t i{0};
             while (i < input.size())
@@ -103,38 +82,46 @@ namespace Lexer
                     continue;
                 }
 
-                std::size_t end{};
-
-                if (input[i] == '"')
+                if (input.substr(i, 2) == "$\"")
                 {
-                    end = input.find('"', i + 1);
-                    if (end == std::string_view::npos)
-                        throw std::runtime_error("lexer error: unterminated quote");
+                    std::string word{"$"}; // keep the type prefix, drop the quotes
+                    i += 2;                // skip $"
 
-                    result.push_back(input.substr(i + 1, end - i - 1));
-                    ++end; // skip closing quote
+                    while (true)
+                    {
+                        if (i == input.size())
+                            throw("lexer error: unterminated quote");
+
+                        char c{input[i++]};
+                        if (c == '"')
+                            break; // closing quote
+
+                        if (c == '\\' && i < input.size())
+                            c = input[i++]; // take the escaped char literally
+
+                        word += c;
+                    }
+
+                    result.push_back(std::move(word));
                 }
                 else
                 {
-                    end = input.find_first_of(ws, i);
-                    result.push_back(input.substr(i, end - i));
+                    std::size_t end{input.find_first_of(ws, i)};
+                    result.emplace_back(input.substr(i, end - i));
+                    i = end;
                 }
-
-                i = end;
             }
 
             return result;
         }
-
     }
 
-    // TODO: handle multi word strings
-    std::vector<Token> tokensise(std::string_view input)
+    std::vector<Token> tokenise(std::string_view input)
     {
-        std::vector<std::string_view> input_split = split_string(input);
+        std::vector<std::string> input_split = split_string(input);
         std::vector<Token> tokens{};
 
-        for (std::string_view s : input_split)
+        for (std::string s : input_split)
         {
             switch (s[0])
             {
