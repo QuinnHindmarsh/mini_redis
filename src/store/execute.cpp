@@ -20,6 +20,7 @@ namespace Executor
         case Keyword::get:
             return Value_util::to_string(store.get(cmd.args[0]));
 
+        // TODO: `default:` switches off -Wswitch, so adding a keyword compiles silently even when it is not handled here. Drop `default:` and put the throw after the switch.
         case Keyword::num_keywords:
             [[fallthrough]];
         default:

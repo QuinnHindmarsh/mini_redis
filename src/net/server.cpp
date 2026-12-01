@@ -2,7 +2,8 @@
 #include "../store/store.h" // Store
 #include "thread_pool.h"    // Thread_pool
 
-#include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
+#include <arpa/inet.h>  // htons, htonl
+#include <netinet/in.h> // sockaddr_in, INADDR_ANY
 #include <sys/socket.h> // socket, setsockopt, bind, listen, recv, send, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
 #include <unistd.h>     // close
@@ -44,6 +45,8 @@ Server::~Server()
 // TODO: client_fd is closed by hand at the end. Once the parser (which throws) runs in this loop, an exception leaks the fd. Consider a small RAII fd wrapper (also removes the manual close in throw_error/~Server).
 void Server::handle_client(int client_fd)
 {
+    // TODO: TCP is a byte stream. One recv can hold half a command or several commands. Append to a per-connection std::string and process one line per '\n'.
+    // TODO: send can send fewer bytes than asked. Loop until all of the reply is sent (a send_all helper).
     std::array<char, 1024> buffer{};
     constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
     while (true)

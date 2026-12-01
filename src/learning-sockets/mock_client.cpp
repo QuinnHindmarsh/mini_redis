@@ -1,5 +1,5 @@
-#include <arpa/inet.h>  // inet_pton
-#include <netinet/in.h> // sockaddr_in, htons
+#include <arpa/inet.h>  // inet_pton, htons
+#include <netinet/in.h> // sockaddr_in
 #include <sys/socket.h> // socket, connect, send, recv, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
 

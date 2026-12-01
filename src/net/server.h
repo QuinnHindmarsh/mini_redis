@@ -5,7 +5,6 @@
 #include <cstdint> // uint16_t
 #include <string>
 
-// TODO: RAII class for FDs
 
 class Server
 {
@@ -27,6 +26,7 @@ private:
     Store &m_store;
 
     // string as std::system_error is used which doesn't take string views.
+    // TODO: by-value std::string is copied again into system_error. It has a const char * overload, and every caller passes a literal, so take const char *.
     [[noreturn]] void throw_error(std::string s);
 
     void handle_client(int client_fd); // main event loop, one for each client. controls the flow of the program

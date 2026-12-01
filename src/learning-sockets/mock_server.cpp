@@ -1,4 +1,5 @@
-#include <netinet/in.h> // sockaddr_in, htons, htonl, INADDR_ANY
+#include <arpa/inet.h>  // htons, htonl
+#include <netinet/in.h> // sockaddr_in, INADDR_ANY
 #include <sys/socket.h> // socket, setsockopt, bind, listen, accept, send, recv, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
 #include <unistd.h>     // close

@@ -51,6 +51,7 @@ namespace Parser
         correct_structure(tokens);
 
         Command cmd{};
+        // TODO: unqualified get only compiles because of ADL; write std::get, as on the push_back line below.
         cmd.keyword = get<Keyword>(tokens[0]);
         size_t num_args = Keyword_util::arg_count[std::to_underlying(cmd.keyword)];
 
