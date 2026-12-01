@@ -12,14 +12,8 @@
 ## Progress/current state
 
 ### soon: 
-- [X] Parser tests 
-- [X] Lexer tests
-- [ ] Value_util:: tests
 - [ ] Other unit tests, end to end tests (lower priority)
-- [ ] RAII class for FDs
 - [ ] Improve error messages/handling
-- [X] Add test directory to readme
-- [X] Fix typos
 
 
 ### Understanding the basics of sockets: 
@@ -28,17 +22,8 @@
 - Client successfully interacts with the ping/pong server
 
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
-#### Completed
-- Initial headers for each file.
-- Initial implementations for:
-    - [ ] main.cpp 
-    - [x] server.cpp
-    - [ ] thread_pool.cpp
-    - [x] lexer.cpp
-    - [x] parser.cpp
-    - [x] execute.cpp
-    - [x] store.cpp 
-- error handling will be dealt with after the basics work.
+#### completed
+- Set/Get both work end to end over sockets
 
 ## Code structure 
 ```
