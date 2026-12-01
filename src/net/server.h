@@ -5,6 +5,8 @@
 #include <cstdint> // uint16_t
 #include <string>
 
+// TODO: RAII class for FDs
+
 class Server
 {
 public:
