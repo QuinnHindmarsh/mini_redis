@@ -62,15 +62,8 @@ mini_redis/
 
 
 ## General design decisions
-- For a key to be a multi-word string, quotes must be used, e.g. `SET $"key name" value`. The quotes themselves are not considered part of the key.
 - Keys are typed, $1 and :1 are different keys.
-- Keywords are not case sensitive. Values are.
-    - i.e.GET abc = get abc
-    - GET ABC != GET abc
-- Empty strings are not accepted
-    - i.e. " $", " $"" " (qouted string with no spaces) but not "$" " " (qouted string containing 1 space)  
-- Empty integers are not accepted
-    - i.e. :
+
 
 ## Planned parts
 
@@ -179,6 +172,62 @@ set("$a", ":abc") // -ERR
 get("$a", ":abc") // -ERR
 
 ```
+
+## Lexer/gramer explanation 
+### Keywords are not case sensative values are
+- i.e.GET abc = get abc
+- GET ABC != GET abc
+
+### Multi word strings (i.e. qouted strings)
+- For a value to be a multi-word string, quotes must be used.
+- Any string where the first chararther after the first $ is a qoute is considered a qouted string.
+- e.g. `SET $"key name" value`
+- The quotes themselves are not considered part of the key.
+
+#### Escape chars
+- Can only be used inside qouted strings.
+- \" is a qoute and \\ is a slash.
+    - This allows you to use qoute litterals inside strings. e.g. $"\" Hello World\" - Me" becomes "Hello world" - Me 
+- Any other following char after a a slash just becomes its litteral, e.g. "\a" becomes "a"
+- Outside of a qouted string every char/digit is treated as the char literal
+
+### Empty inputs
+- An empty input is a parser error. 
+- A empty string or integer is a lexer error.
+    - Not accepted:
+        - $
+        - $"" (qouted string with no spaces) 
+        - :
+        - :+
+        - :-
+    - Accepted: 
+        - $" " (qouted string containing 1 space)  
+        - :0 
+
+### Whitespace
+- \t,\r,\n and " " (space) are all valid whitespace. Any nonzero amount of whitspace acts a delimiter and seperates tokens, unless it is inside qoutes.
+    - i.e. SET \t \n \r :5      :6
+    - is passed as SET, 5, 6. 
+- With qouted strings tokens can be deliminated without whitspace. 
+    - $"abc"$def -> abc, def
+
+
+### Misc
+- Type indicators can be used inside strings with no escape 
+    - $$a -> $a
+    - $:a -> :a
+- The Lexer throws an error on numeric overflow/underflow
+- Integers are of the form of (+|-)[0..9]*. Leading zeros are dropped
+    - Valid: 
+        - +511, -521, 5333
+        - +0, -0, 0
+        - 00000010
+    - Invalid: 
+        - ++4, --4, +-4
+        - 5.10
+- 
+
+
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
