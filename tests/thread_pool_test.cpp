@@ -2,7 +2,7 @@
 #include "../src/types/error.h"     // Error_code
 #include "expect_error.h"           // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, ASSERT_EQ
 
 #include <atomic>  // std::atomic
 #include <cstddef> // std::size_t, std::ptrdiff_t
@@ -106,6 +106,10 @@ TEST(ThreadPool, WorkersRunJobsAtTheSameTime)
     }
     EXPECT_EQ(finished, worker_count);
 }
+
+// SOMEDAY: no test for a job that submits another job. It works while the pool is running, but once the
+//       destructor sets m_stop, submit() silently drops it (see the note in submit). Decide the intended
+//       behaviour, then test it.could
 
 TEST(ThreadPool, ZeroWorkersThrows)
 {

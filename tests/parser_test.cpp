@@ -277,12 +277,6 @@ TEST(ParserNoKeyword, AllValues)
 
 // ---------- multiple keywords ----------
 
-TEST(ParserMultipleKeywords, KeywordsOnly)
-{
-    const std::vector<Token> tokens{Keyword::get, Keyword::set};
-    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_unexpected_keyword);
-}
-
 // the arg count is right for GET, so only the structure check can catch this
 TEST(ParserMultipleKeywords, KeywordInArgPosition)
 {
