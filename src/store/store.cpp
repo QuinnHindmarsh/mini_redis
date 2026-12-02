@@ -1,7 +1,11 @@
 #include "store.h"
-#include "../types/value.h" // Value, Value_or_null, Value_util::value_to_value_or_null
+#include "../types/error.h" // Error, Error_code
+#include "../types/value.h" // Value, Value_or_null, Value_util::value_to_value_or_null, Value_util::to_string
 
+#include <cstdint> // int64_t
+#include <limits>  // std::numeric_limits
 #include <unordered_map>
+#include <variant> // std::holds_alternative, std::get
 
 Value_or_null Store::get(const Value &key) const
 {
@@ -17,4 +21,49 @@ Value_or_null Store::get(const Value &key) const
 void Store::set(const Value &key, const Value &val)
 {
     m_map[key] = val;
+}
+
+bool Store::del(const Value &key)
+{
+    // erase returns how many elements it removed, which is 0 or 1 as keys are unique
+    return m_map.erase(key) == 1;
+}
+
+bool Store::exists(const Value &key) const
+{
+    return m_map.contains(key);
+}
+
+int64_t Store::incr(const Value &key)
+{
+    return increment_by(key, 1);
+}
+
+int64_t Store::decr(const Value &key)
+{
+    return increment_by(key, -1);
+}
+
+int64_t Store::increment_by(const Value &key, int64_t delta)
+{
+    // Emplaces 0 if the key does not exist
+    auto itr{m_map.try_emplace(key, Value{int64_t{0}}).first};
+
+    if (!std::holds_alternative<int64_t>(itr->second))
+    {
+        throw Error{Error_code::store_value_not_integer, Value_util::to_string(key)};
+    }
+
+    const int64_t current{std::get<int64_t>(itr->second)};
+
+    // Checked before adding, as signed overflow is UB
+    if ((delta > 0 && current > std::numeric_limits<int64_t>::max() - delta) ||
+        (delta < 0 && current < std::numeric_limits<int64_t>::min() - delta))
+    {
+        throw Error{Error_code::value_out_of_range, Value_util::to_string(key)};
+    }
+
+    const int64_t result{current + delta};
+    itr->second = result;
+    return result;
 }
