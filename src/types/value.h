@@ -3,6 +3,7 @@
 #include <string>      // std::string, std::to_string
 #include <type_traits> // std::is_same_v, std::decay_t
 #include <variant>     // std::variant, std::monostate, std::visit
+#include <utility>     // std::to_underlying
 
 using Value = std::variant<int64_t, std::string>;
 
@@ -63,4 +64,15 @@ namespace Value_util
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
+    enum class Value_type
+    {
+        none,
+        int64,
+        string,
+        ENUM_LENGTH,
+    };
+
+    // Value type should always have exactly more less elements then Value (Value doesnt contain none or ENUM_LENGTH)
+    static_assert(std::variant_size_v<Value> == std::to_underlying(Value_type::ENUM_LENGTH) - 1);
+
 }
