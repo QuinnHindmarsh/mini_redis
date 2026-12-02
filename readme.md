@@ -309,3 +309,4 @@ get("$a", ":abc") // -ERR
 - Support for more types.
 - Pipe operator (pipe get into set etc)
 - Full logging
+- Order garuntee across clients? is this feasible without being super slow?
