@@ -3,7 +3,7 @@
 
 #include <cstdint>       // int64_t
 #include <unordered_map> // someday: replace with my own open_map
-
+#include <mutex>
 class Store
 {
 public:
@@ -23,7 +23,8 @@ public:
     int64_t decr(const Value &key);
 
 private:
-    std::unordered_map<Value, Value> m_map;
+    std::unordered_map<Value, Value> m_map{};
+    mutable std::mutex m_mutex; // gaurds m_map. Mutable so it can be used inside const methods.
 
     // The type check, overflow check and write live here, not in the executor, so later they can all
     // happen under the one shard lock. An executor doing get then set would let two INCRs both read 5 and both write 6.

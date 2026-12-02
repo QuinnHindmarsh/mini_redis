@@ -6,9 +6,11 @@
 #include <limits>  // std::numeric_limits
 #include <unordered_map>
 #include <variant> // std::holds_alternative, std::get
+#include <mutex>
 
 Value_or_null Store::get(const Value &key) const
 {
+    std::lock_guard lock{m_mutex};
     auto itr = m_map.find(key);
     if (itr == m_map.end())
     {
@@ -20,22 +22,27 @@ Value_or_null Store::get(const Value &key) const
 
 void Store::set(const Value &key, const Value &val)
 {
+    std::lock_guard lock{m_mutex};
     m_map[key] = val;
 }
 
 bool Store::del(const Value &key)
 {
+    std::lock_guard lock{m_mutex};
+
     // erase returns how many elements it removed, which is 0 or 1 as keys are unique
     return m_map.erase(key) == 1;
 }
 
 bool Store::exists(const Value &key) const
 {
+    std::lock_guard lock{m_mutex};
     return m_map.contains(key);
 }
 
 Value_util::Value_type Store::type(const Value &key) const
 {
+    std::lock_guard lock{m_mutex};
     auto itr = m_map.find(key);
     if (itr == m_map.end())
     {
@@ -46,16 +53,20 @@ Value_util::Value_type Store::type(const Value &key) const
 
 int64_t Store::incr(const Value &key)
 {
+    std::lock_guard lock{m_mutex};
     return increment_by(key, 1);
 }
 
 int64_t Store::decr(const Value &key)
 {
+    std::lock_guard lock{m_mutex};
     return increment_by(key, -1);
 }
 
 int64_t Store::increment_by(const Value &key, int64_t delta)
 {
+    std::lock_guard lock{m_mutex};
+
     // Emplaces 0 if the key does not exist
     auto itr{m_map.try_emplace(key, Value{int64_t{0}}).first};
 
@@ -63,7 +74,6 @@ int64_t Store::increment_by(const Value &key, int64_t delta)
     {
         throw Error{Error_code::store_value_not_integer, Value_util::to_string(key)};
     }
-
     const int64_t current{std::get<int64_t>(itr->second)};
 
     // Checked before adding, as signed overflow is UB
