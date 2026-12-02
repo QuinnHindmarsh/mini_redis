@@ -15,6 +15,19 @@
 #include <system_error> // std::generic_category
 #include <utility>      // std::move
 
+namespace
+{
+    // throws Error with code, using errno's text as the detail
+    [[noreturn]] void throw_error(Error_code code)
+    {
+        // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
+        // errno is read first, before anything else can overwrite it. Its text (e.g. "Address already in use") becomes the detail.
+        int err = errno;
+        throw Error{code, std::generic_category().message(err)};
+    }
+
+}
+
 // Public
 Server::Server(uint16_t port, Thread_pool &pool, Store &store)
     : m_pool(pool), m_store(store)
@@ -26,13 +39,10 @@ void Server::run()
 {
     while (true)
     {
-        // TODO: both comments below are off. accept() blocks (the thread sleeps), it doesn't spin.
-        //       The two nullptrs don't filter who can connect: check `man 2 accept` for what they are.
-        // spins until accepted
-        // TODO: Fd client{accept(...)} and !client.is_valid() match how initialise_listener does it
-        Fd client = Fd(accept(m_listen_fd.get(), nullptr, nullptr)); // nullptr, nullptr. accept anyone
+        // accept() blocks untill a client connects.
+        Fd client{accept(m_listen_fd.get(), nullptr, nullptr)}; // nullptr, nullptr. accept anyone
 
-        if (client.get() == -1)
+        if (!client.is_valid())
         {
             perror("accept");
             continue;
@@ -42,14 +52,6 @@ void Server::run()
 }
 
 // Private
-[[noreturn]] void Server::throw_error(Error_code code)
-{
-    // no close needed: if the constructor throws, the already-built m_listen_fd member is destroyed, which closes it
-    // errno is read first, before anything else can overwrite it. Its text (e.g. "Address already in use") becomes the detail.
-    int err = errno;
-    throw Error{code, std::generic_category().message(err)};
-}
-
 void Server::initialise_listener(uint16_t port)
 {
     // AF_INET = IPv4, SOCK_STREAM = TCP

@@ -17,8 +17,7 @@ namespace Parser
 
         void correct_structure(std::span<const Token> tokens)
         {
-            // TODO: tokens.empty() says the intent directly
-            if (tokens.size() == 0)
+            if (tokens.empty())
             {
                 throw Error{Error_code::parser_empty_command};
             }

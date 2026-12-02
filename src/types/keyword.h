@@ -29,7 +29,7 @@ namespace Keyword_util
                                                           /* get */ 1,
                                                           /* del */ 1,
                                                           /* exists */ 1,
-                                                          /* type*/ 1,
+                                                          /* type */ 1,
                                                           /* incr */ 1,
                                                           /* decr */ 1}; // excludes num_keywords
     inline constexpr std::array<std::string_view, 8> names{/* ping */ "PING",
@@ -37,7 +37,7 @@ namespace Keyword_util
                                                            /* get */ "GET",
                                                            /* del */ "DEL",
                                                            /* exists */ "EXISTS",
-                                                           /*type*/ "TYPE",
+                                                           /* type */ "TYPE",
                                                            /* incr */ "INCR",
                                                            /* decr */ "DECR"};
 

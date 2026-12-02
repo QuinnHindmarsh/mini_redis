@@ -2,7 +2,7 @@
 #include "../types/command.h" // Command
 #include "../types/error.h"   // Error, Error_code
 #include "../types/keyword.h" // Keyword
-#include "../types/value.h"   // Value, Value_util::to_string
+#include "../types/value.h"   // Value, Value_util::to_string, Value_util::value_type_to_string
 #include "store.h"            // Store
 
 #include <string>

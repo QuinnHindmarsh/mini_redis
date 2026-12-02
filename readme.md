@@ -12,11 +12,10 @@
 ## Progress/current state
 
 ### TODO: 
-- [ ] update code tree
+- [X] update code tree
 - [ ] End to end tests with sockets
-- [ ] Add the rest of the keywords
-- [ ] Add concurancy
-- [ ] Add the AOFwriter 
+- [ ] Add concurrency
+- [ ] Add the AOF writer 
 
 
 ### Understanding the basics of sockets: 
@@ -25,11 +24,22 @@
 - Client successfully interacts with the ping/pong server. 29/11/26
 
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
-#### completed
+#### Completed:
 - Set/Get both work end to end over sockets. 1/12/26
 
 ### Implement remaining keywords
-- All planned commmands implemented - However still no support for AoF writter or concurancy. 2/12/26
+- All planned commands implemented - However still no support for AOF writer or concurrency. 2/12/26
+- [X] PING
+- [X] DEL
+- [X] EXISTS
+- [X] TYPE
+- [X] INCR
+- [X] DECR
+
+### Add concurrency 
+- [ ] Get thread pool to work with a single thread 
+- [ ] Add threads so multiple clients can be handled at once 
+- [ ] Fragment map so multiple threads can access the map simultaneously 
 
 ## Code structure 
 ```
@@ -37,6 +47,7 @@ mini_redis/
 ├── .gitignore
 ├── readme.md
 ├── docs/
+│   ├── dev_notes.md - How to work in this codebase, e.g. the steps for adding a keyword
 │   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
@@ -45,9 +56,12 @@ mini_redis/
 │   │   ├── mock_client.cpp
 │   │   └── mock_server.cpp
 │   ├── net/ - Directly dealing with the client
-│   │   ├── server.cpp
+│   │   ├── fd.h - Fd: owns a file descriptor and closes it when destroyed (RAII)
+│   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply
+│   │   ├── handle_client.h
+│   │   ├── server.cpp - Sets up the listening socket and accepts clients
 │   │   ├── server.h
-│   │   └── thread_pool.h
+│   │   └── thread_pool.h - Stub for now
 │   ├── protocol/ - Structure/syntax of the commands
 │   │   ├── lexer.cpp
 │   │   ├── lexer.h
@@ -65,9 +79,15 @@ mini_redis/
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── error_test.cpp
+    ├── execute_test.cpp
     ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
+    ├── fd_test.cpp
     ├── lexer_test.cpp
-    └── parser_test.cpp
+    ├── parser_test.cpp
+    ├── pipeline_test.cpp - Lexer -> parser -> executor end to end, without sockets
+    ├── store_test.cpp
+    └── value_test.cpp
 ```
 
 
