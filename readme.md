@@ -127,6 +127,7 @@ mini_redis/
 
 ### PING -> +PONG
 - Used to establish/confirm connection with the server.
+- Takes no arguments.
 
 ### SET key value -> +OK
 - If 'key' exists, it overwrites its value with 'value'.
@@ -245,7 +246,7 @@ get("$a", ":abc") // -ERR
 - Type indicators can be used inside strings with no escape 
     - $$a -> $a
     - $:a -> :a
-- The Lexer throws an error on numeric overflow/underflow. 
+- The Lexer throws an error on numeric overflow/underflow (VALUE001). 
 - 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
 - Integers are of the form of (+|-)?[0-9]+. Leading zeros are dropped
     - Valid: 
@@ -266,6 +267,7 @@ get("$a", ":abc") // -ERR
 #### lexer vs parser errors
 - types/overflow/format  -> lexer error
     - :10a, :9223372036854775808, :++4
+    - overflow is a Value error (VALUE001), still detected by the lexer
 - Empty value -> lexer error
     - :,$, $""
 - No tokens in input -> parser error
@@ -280,8 +282,9 @@ get("$a", ":abc") // -ERR
     - Get Set :10 :11 :12
 - No keywords -> parser
     - :10 $a
-- Overflow/underflow with INCR/DECR -> undecided, likely Executor
-- Incorrect types with INCR/DECR -> undecided, likely Executor
+- Overflow/underflow with INCR/DECR -> Value error (VALUE001), thrown by Store::incr/decr
+- Incorrect types with INCR/DECR -> Store error (STORE001), thrown by Store::incr/decr
+    - Both are checked in the store so the check and the write happen under the store's lock
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
