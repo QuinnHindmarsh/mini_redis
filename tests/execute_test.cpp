@@ -11,6 +11,16 @@
 // Commands are built by hand so these tests only exercise the executor (and the store under it).
 // pipeline_test.cpp checks lexer -> parser -> executor together.
 
+// ---------- PING ----------
+
+TEST(ExecutorPing, RepliesPong)
+{
+    Store store{};
+    const Command cmd{Keyword::ping, {}};
+
+    EXPECT_EQ(Executor::execute(cmd, store), "+PONG");
+}
+
 // ---------- SET ----------
 
 TEST(ExecutorSet, RepliesOk)
@@ -62,6 +72,83 @@ TEST(ExecutorGet, MissingKey)
     Store store{};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), "_");
+}
+
+// ---------- DEL ----------
+
+TEST(ExecutorDel, ExistingKey)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{1});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":1");
+}
+
+TEST(ExecutorDel, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":0");
+}
+
+// ---------- EXISTS ----------
+
+TEST(ExecutorExists, ExistingKey)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{1});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":1");
+}
+
+TEST(ExecutorExists, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":0");
+}
+
+// ---------- INCR ----------
+
+TEST(ExecutorIncr, ExistingInt)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{2});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":3");
+}
+
+TEST(ExecutorIncr, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":1");
+}
+
+// the store's error is not caught by the executor; handle_client turns it into the -ERR reply
+TEST(ExecutorIncr, StringValueThrows)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{"4"});
+
+    EXPECT_ERROR(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), Error_code::store_value_not_integer);
+}
+
+// ---------- DECR ----------
+
+TEST(ExecutorDecr, ExistingInt)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{3});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":2");
+}
+
+TEST(ExecutorDecr, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":-1");
 }
 
 // ---------- errors ----------
