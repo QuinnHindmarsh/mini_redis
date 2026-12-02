@@ -18,10 +18,11 @@ namespace
         return fcntl(fd, F_GETFD) != -1 || errno != EBADF;
     }
 
-    // a pipe gives two real descriptors without needing sockets
+    // a pipe gives two real descriptors without needing sockets.
+    // Starts at -1 so a failed pipe() leaves invalid descriptors, not 0 (stdin), which an Fd would close.
     std::array<int, 2> make_pipe()
     {
-        std::array<int, 2> fds{};
+        std::array<int, 2> fds{-1, -1};
         EXPECT_EQ(pipe(fds.data()), 0);
         return fds;
     }
@@ -66,7 +67,8 @@ TEST(Fd, MoveAssignClosesOldDescriptor)
     Fd a{r};
     Fd b{w};
     b = std::move(a);
-    EXPECT_FALSE(is_open(w)); // b's old descriptor closed
+    EXPECT_FALSE(a.is_valid()); // NOLINT(bugprone-use-after-move): checking moved-from state on purpose
+    EXPECT_FALSE(is_open(w));   // b's old descriptor closed
     EXPECT_TRUE(is_open(r));
     EXPECT_EQ(b.get(), r);
 }

@@ -19,7 +19,7 @@ problem:
 4	Members are destroyed: m_cv and m_mutex go first, while 4 threads are still sleeping on them
 5	m_workers is destroyed, and ~thread on joinable thread 1 calls std::terminate
 
-psuedocode:
+pseudocode:
 private: stop_and_join()
     lock; m_stop = true; unlock
     notify_all
@@ -55,8 +55,7 @@ Thread_pool::Thread_pool(std::size_t thread_count) // thread_count defaults to 1
 
 Thread_pool::~Thread_pool()
 {
-
-    { // Lock scope
+    { // lock scope
         std::lock_guard lock{m_mutex};
         m_stop = true;
     }
@@ -71,7 +70,6 @@ Thread_pool::~Thread_pool()
 
 void Thread_pool::submit(std::function<void()> job)
 {
-
     { // lock scope
         std::lock_guard lock{m_mutex};
 
@@ -96,8 +94,8 @@ void Thread_pool::worker_loop()
             // Always reacquires before it continues
             std::unique_lock lock{m_mutex};
 
-            m_cv.wait(lock, [this]()
-                      { return this->m_stop || !this->m_jobs.empty(); });
+            m_cv.wait(lock, [this]
+                      { return m_stop || !m_jobs.empty(); });
 
             if (m_stop && m_jobs.empty())
                 break;

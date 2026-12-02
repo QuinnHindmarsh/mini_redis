@@ -41,7 +41,6 @@ enum class Error_code
     // Thread pool
     thread_pool_zero_workers,
 
-
     // Not a real code: the number of codes. Must stay last.
     count,
 };

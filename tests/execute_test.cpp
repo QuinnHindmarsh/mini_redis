@@ -188,7 +188,8 @@ TEST(ExecutorDecr, MissingKey)
 // ---------- errors ----------
 
 // num_keywords is not a real keyword; the executor must refuse it rather than fall through silently.
-// This is the guard that fires if a new keyword is added but not to the executor.
+// A new keyword missing from the executor's switch is caught at compile time by -Wswitch;
+// this throw is the runtime backstop for num_keywords (or any out-of-range Keyword value).
 TEST(ExecutorErrors, UnimplementedKeywordThrows)
 {
     Store store{};

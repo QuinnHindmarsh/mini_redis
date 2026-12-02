@@ -5,7 +5,7 @@
 #include "../src/types/error.h"     // Error_code
 #include "expect_error.h"           // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST_F, ASSERT_EQ, EXPECT_EQ
+#include <gtest/gtest.h> // testing::Test, TEST_F, ASSERT_EQ, EXPECT_EQ
 
 #include <string>
 #include <string_view>
