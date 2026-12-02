@@ -12,22 +12,23 @@
 ## Progress/current state
 
 ### TODO: 
-- [ ] update code tree
+- [X] update code tree
 - [ ] End to end tests with sockets
-- [ ] Add concurancy
-- [ ] Add the AOFwriter 
+- [ ] Add concurrency
+- [ ] Add the AOF writer 
 
 
 ### Understanding the basics of sockets: 
 #### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
-- Client successfully interacts with the ping/pong server
+- Client successfully interacts with the ping/pong server. 29/11/26
 
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
-#### completed
-- Set/Get both work end to end over sockets
+#### Completed:
+- Set/Get both work end to end over sockets. 1/12/26
 
 ### Implement remaining keywords
+- All planned commands implemented - However still no support for AOF writer or concurrency. 2/12/26
 - [X] PING
 - [X] DEL
 - [X] EXISTS
@@ -35,10 +36,10 @@
 - [X] INCR
 - [X] DECR
 
-### Add concurancy 
+### Add concurrency 
 - [ ] Get thread pool to work with a single thread 
 - [ ] Add threads so multiple clients can be handled at once 
-- [ ] Fragmate map so multiple threads can access the map simultaniously 
+- [ ] Fragment map so multiple threads can access the map simultaneously 
 
 ## Code structure 
 ```
@@ -46,6 +47,7 @@ mini_redis/
 ├── .gitignore
 ├── readme.md
 ├── docs/
+│   ├── dev_notes.md - How to work in this codebase, e.g. the steps for adding a keyword
 │   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
@@ -54,9 +56,12 @@ mini_redis/
 │   │   ├── mock_client.cpp
 │   │   └── mock_server.cpp
 │   ├── net/ - Directly dealing with the client
-│   │   ├── server.cpp
+│   │   ├── fd.h - Fd: owns a file descriptor and closes it when destroyed (RAII)
+│   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply
+│   │   ├── handle_client.h
+│   │   ├── server.cpp - Sets up the listening socket and accepts clients
 │   │   ├── server.h
-│   │   └── thread_pool.h
+│   │   └── thread_pool.h - Stub for now
 │   ├── protocol/ - Structure/syntax of the commands
 │   │   ├── lexer.cpp
 │   │   ├── lexer.h
@@ -74,9 +79,15 @@ mini_redis/
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
+    ├── error_test.cpp
+    ├── execute_test.cpp
     ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
+    ├── fd_test.cpp
     ├── lexer_test.cpp
-    └── parser_test.cpp
+    ├── parser_test.cpp
+    ├── pipeline_test.cpp - Lexer -> parser -> executor end to end, without sockets
+    ├── store_test.cpp
+    └── value_test.cpp
 ```
 
 
@@ -129,6 +140,7 @@ mini_redis/
 
 ### PING -> +PONG
 - Used to establish/confirm connection with the server.
+- Takes no arguments.
 
 ### SET key value -> +OK
 - If 'key' exists, it overwrites its value with 'value'.
@@ -247,7 +259,7 @@ get("$a", ":abc") // -ERR
 - Type indicators can be used inside strings with no escape 
     - $$a -> $a
     - $:a -> :a
-- The Lexer throws an error on numeric overflow/underflow. 
+- The Lexer throws an error on numeric overflow/underflow (VALUE001). 
 - 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
 - Integers are of the form of (+|-)?[0-9]+. Leading zeros are dropped
     - Valid: 
@@ -268,6 +280,7 @@ get("$a", ":abc") // -ERR
 #### lexer vs parser errors
 - types/overflow/format  -> lexer error
     - :10a, :9223372036854775808, :++4
+    - overflow is a Value error (VALUE001), still detected by the lexer
 - Empty value -> lexer error
     - :,$, $""
 - No tokens in input -> parser error
@@ -282,8 +295,9 @@ get("$a", ":abc") // -ERR
     - Get Set :10 :11 :12
 - No keywords -> parser
     - :10 $a
-- Overflow/underflow with INCR/DECR -> undecided, likely Executor
-- Incorrect types with INCR/DECR -> undecided, likely Executor
+- Overflow/underflow with INCR/DECR -> Value error (VALUE001), thrown by Store::incr/decr
+- Incorrect types with INCR/DECR -> Store error (STORE001), thrown by Store::incr/decr
+    - Both are checked in the store so the check and the write happen under the store's lock
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
