@@ -51,15 +51,15 @@ Value_util::Value_type Store::type(const Value &key) const
     return Value_util::to_value_type(itr->second);
 }
 
+// No need to aquire lock - It happens in increment_by()
 int64_t Store::incr(const Value &key)
 {
-    std::lock_guard lock{m_mutex};
     return increment_by(key, 1);
 }
 
+// No need to aquire lock - It happens in increment_by()
 int64_t Store::decr(const Value &key)
 {
-    std::lock_guard lock{m_mutex};
     return increment_by(key, -1);
 }
 
