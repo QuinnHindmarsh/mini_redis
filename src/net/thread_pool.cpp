@@ -3,7 +3,7 @@
 
 #include <condition_variable> // std::condition_variable::notify_one, notify_all, wait
 #include <cstddef>            // std::size_t
-#include <functional>         // std::function
+#include <functional>         // std::move_only_function
 #include <mutex>              // std::mutex, std::lock_guard, std::unique_lock
 #include <queue>              // std::queue::push, front, pop. SOMEDAY: replace with my own RB
 #include <thread>             // std::thread, std::thread::join
@@ -68,7 +68,7 @@ Thread_pool::~Thread_pool()
     }
 }
 
-void Thread_pool::submit(std::function<void()> job)
+void Thread_pool::submit(std::move_only_function<void()> job)
 {
     { // lock scope
         std::lock_guard lock{m_mutex};
@@ -87,7 +87,7 @@ void Thread_pool::worker_loop()
 {
     while (true)
     {
-        std::function<void()> job{};
+        std::move_only_function<void()> job{};
         { // lock scope
 
             // allows the lock to be released during m_cv.wait().
