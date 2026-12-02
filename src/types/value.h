@@ -25,6 +25,16 @@ using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
 {
+    enum class Value_type
+    {
+        none,
+        int64,
+        string,
+        ENUM_LENGTH,
+    };
+
+    // Value type should always have exactly more less elements then Value (Value doesnt contain none or ENUM_LENGTH)
+    static_assert(std::variant_size_v<Value> == std::to_underlying(Value_type::ENUM_LENGTH) - 1);
 
     inline constexpr auto to_string_lambda{
         [](const auto &x) -> std::string
@@ -49,6 +59,29 @@ namespace Value_util
             }
         }};
 
+    inline constexpr auto to_value_type_lambda{
+        [](const auto &x) -> Value_type
+        {
+            using T = std::decay_t<decltype(x)>;
+
+            if constexpr (std::is_same_v<T, std::monostate>)
+            {
+                return Value_type::none;
+            }
+            else if constexpr (std::is_same_v<T, std::string>)
+            {
+                return Value_type::string;
+            }
+            else if constexpr (std::is_same_v<T, int64_t>)
+            {
+                return Value_type::int64;
+            }
+            else
+            {
+                static_assert(false, "unhandled type in value");
+            }
+        }};
+
     inline std::string to_string(const Value &v)
     {
         return std::visit(to_string_lambda, v);
@@ -64,15 +97,15 @@ namespace Value_util
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
-    enum class Value_type
-    {
-        none,
-        int64,
-        string,
-        ENUM_LENGTH,
-    };
 
-    // Value type should always have exactly more less elements then Value (Value doesnt contain none or ENUM_LENGTH)
-    static_assert(std::variant_size_v<Value> == std::to_underlying(Value_type::ENUM_LENGTH) - 1);
+    inline Value_type to_value_type(const Value &v)
+    {
+        return std::visit(to_value_type_lambda, v);
+    }
+
+    inline Value_type to_value_type(const Value_or_null &v)
+    {
+        return std::visit(to_value_type_lambda, v);
+    }
 
 }
