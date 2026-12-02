@@ -11,8 +11,8 @@ class Thread_pool
 {
 public:
     // soon: stubbing out temporarily to get compiling
-    explicit Thread_pool(std::size_t thread_count [[maybe_unused]] = 12) {}
-    ~Thread_pool() {}
+    explicit Thread_pool(std::size_t thread_count = 12);
+    ~Thread_pool();
 
     Thread_pool(const Thread_pool &other) = delete;
     Thread_pool &operator=(const Thread_pool &other) = delete;
