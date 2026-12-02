@@ -16,6 +16,8 @@ public:
 
     bool exists(const Value &key) const;
 
+    Value_util::Value_type type(const Value &key) const;
+
     // A missing key counts as 0. Throws if the value is not numeric or the result would overflow.
     int64_t incr(const Value &key); // returns the new value
     int64_t decr(const Value &key);

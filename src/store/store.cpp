@@ -41,7 +41,7 @@ Value_util::Value_type Store::type(const Value &key) const
     {
         return Value_util::Value_type::none;
     }
-    
+    return Value_util::to_value_type(itr->second);
 }
 
 int64_t Store::incr(const Value &key)
