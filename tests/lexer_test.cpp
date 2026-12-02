@@ -115,6 +115,24 @@ TEST(LexerKeyword, ExistsMixedCase)
     EXPECT_EQ(Lexer::tokenise("eXiStS"), expected);
 }
 
+TEST(LexerKeyword, TypeUppercase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("TYPE"), expected);
+}
+
+TEST(LexerKeyword, TypeLowercase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("type"), expected);
+}
+
+TEST(LexerKeyword, TypeMixedCase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("tYpE"), expected);
+}
+
 TEST(LexerKeyword, IncrUppercase)
 {
     const std::vector<Token> expected{Keyword::incr};

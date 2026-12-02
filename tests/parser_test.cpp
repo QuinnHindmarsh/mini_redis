@@ -123,6 +123,17 @@ TEST(ParserExists, IntKey)
     EXPECT_EQ(cmd.args, (std::vector<Value>{Value{1}}));
 }
 
+// ---------- valid TYPE ----------
+
+TEST(ParserType, StringKey)
+{
+    const std::vector<Token> tokens{Keyword::type, Value{"a"}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::type);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{"a"}}));
+}
+
 // ---------- valid INCR ----------
 
 TEST(ParserIncr, IntKey)
@@ -204,6 +215,18 @@ TEST(ParserArgCount, ExistsNoArgs)
 TEST(ParserArgCount, ExistsTooManyArgs)
 {
     const std::vector<Token> tokens{Keyword::exists, Value{"a"}, Value{"b"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, TypeNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::type};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, TypeTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::type, Value{"a"}, Value{"b"}};
     EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 

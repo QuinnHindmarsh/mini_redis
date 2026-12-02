@@ -99,6 +99,42 @@ TEST_F(PipelineReadme, ExistsIntKey)
     EXPECT_EQ(run("EXISTS :1"), ":1");
 }
 
+// README: type(":1") -> +int
+TEST_F(PipelineReadme, TypeIntValue)
+{
+    EXPECT_EQ(run("TYPE :1"), "+int");
+}
+
+// README: type("$a") -> _. $a was deleted earlier in the README, so the DEL is replayed first
+TEST_F(PipelineReadme, TypeDeletedKey)
+{
+    ASSERT_EQ(run("DEL $a"), ":1");
+
+    EXPECT_EQ(run("TYPE $a"), "_");
+}
+
+// without the README's DEL, $a holds the string "2"
+TEST_F(PipelineReadme, TypeStringValue)
+{
+    EXPECT_EQ(run("TYPE $a"), "+string");
+}
+
+// README: type("$\"multiple words\"") has no expected reply written; the value is :3, so +int
+TEST_F(PipelineReadme, TypeQuotedKey)
+{
+    EXPECT_EQ(run(R"(TYPE $"multiple words")"), "+int");
+}
+
+TEST_F(PipelineReadme, TypeMissingKey)
+{
+    EXPECT_EQ(run("TYPE $abc"), "_");
+}
+
+TEST_F(PipelineReadme, TypeLowercaseKeyword)
+{
+    EXPECT_EQ(run("type :1"), "+int");
+}
+
 // README: set(":2", ":2") -> +OK, incr(":2") -> :3
 TEST_F(PipelineReadme, IncrExistingInt)
 {

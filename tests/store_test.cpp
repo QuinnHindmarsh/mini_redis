@@ -1,6 +1,6 @@
 #include "../src/store/store.h"  // Store
 #include "../src/types/error.h" // Error_code
-#include "../src/types/value.h" // Value, Value_or_null
+#include "../src/types/value.h" // Value, Value_or_null, Value_util::Value_type
 #include "expect_error.h"       // EXPECT_ERROR
 
 #include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE, EXPECT_FALSE
@@ -121,6 +121,59 @@ TEST(Store, ExistsIntKeyNotFoundByStringKey)
     store.set(Value{1}, Value{"int key"});
 
     EXPECT_FALSE(store.exists(Value{"1"}));
+}
+
+TEST(Store, TypeMissingKeyIsNone)
+{
+    const Store store{};
+
+    EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::none);
+}
+
+TEST(Store, TypeIntValue)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{5});
+
+    EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::int64);
+}
+
+// "5" is still a string; TYPE reports the stored type, not whether the text looks numeric
+TEST(Store, TypeNumericLookingStringIsString)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{"5"});
+
+    EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::string);
+}
+
+// TYPE is about the value, so it follows an overwrite that changes the value's type
+TEST(Store, TypeFollowsOverwrite)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{"abc"});
+    store.set(Value{"a"}, Value{1});
+
+    EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::int64);
+}
+
+TEST(Store, TypeAfterDelIsNone)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{1});
+    store.del(Value{"a"});
+
+    EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::none);
+}
+
+// keys are typed: the key's own type ($ vs :) has no effect, only the stored value's
+TEST(Store, TypeIntKeyNotFoundByStringKey)
+{
+    Store store{};
+    store.set(Value{1}, Value{"int key"});
+
+    EXPECT_EQ(store.type(Value{1}), Value_util::Value_type::string);
+    EXPECT_EQ(store.type(Value{"1"}), Value_util::Value_type::none);
 }
 
 // a missing key counts as 0, so INCR creates it with 1
