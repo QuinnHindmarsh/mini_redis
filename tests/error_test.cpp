@@ -12,7 +12,7 @@ TEST(Error, MessageWithDetail)
 {
     const Error e{Error_code::lexer_unknown_keyword, "GETS"};
 
-    EXPECT_STREQ(e.what(), "LEXER006 unknown keyword: GETS");
+    EXPECT_STREQ(e.what(), "LEXER006 Unknown keyword: GETS");
 }
 
 // no detail means no trailing ": "
@@ -20,7 +20,7 @@ TEST(Error, MessageWithoutDetail)
 {
     const Error e{Error_code::parser_empty_command};
 
-    EXPECT_STREQ(e.what(), "PARSER001 command is empty");
+    EXPECT_STREQ(e.what(), "PARSER001 Command is empty");
 }
 
 // Thrown by the Thread_pool constructor, never sent to a client, but what() should still be well formed.
