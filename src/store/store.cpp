@@ -1,6 +1,6 @@
 #include "store.h"
 #include "../types/error.h" // Error, Error_code
-#include "../types/value.h" // Value, Value_or_null, Value_util::value_to_value_or_null, Value_util::to_string
+#include "../types/value.h" // Value, Value_or_null, Value_util::Value_type, Value_util::to_string, Value_util::to_value_type, Value_util::value_to_value_or_null
 
 #include <cstdint> // int64_t
 #include <limits>  // std::numeric_limits

@@ -1,5 +1,5 @@
 #pragma once
-#include "../types/value.h" // Value, Value_or_null
+#include "../types/value.h" // Value, Value_or_null, Value_util::Value_type
 
 #include <cstdint>       // int64_t
 #include <unordered_map> // someday: replace with my own open_map

@@ -22,6 +22,9 @@
 
 namespace
 {
+    // Max line size a client can send (in bytes)
+    constexpr int MAX_LINE{1024 * 16};
+
     // send() can write fewer bytes than asked (e.g. when the kernel's outgoing buffer is nearly full).
     // Keeps sending until every byte of message is gone. Returns false if the connection failed.
     bool send_all(const Fd &fd, std::string_view message)
@@ -49,8 +52,6 @@ namespace
 void Handle_client::handle_client(Fd client_fd, Store &store)
 {
     std::array<char, 1024> buffer{};
-    // TODO: unused, left over from the stub
-    constexpr std::string_view reply{"NOT IMPLEMENTED\n"};
     std::string current_message{};
 
     while (true)
@@ -76,33 +77,42 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
         {
             if (c == '\n')
             {
-                // TODO: send_all's return value is ignored. If it returns false the client is gone:
-                //       stop the loop instead of waiting for the next recv to fail.
+                bool message_sent{};
                 try
                 {
                     std::vector<Token> tokens = Lexer::tokenise(current_message);
                     Command cmd = Parser::parse(tokens);
                     std::string response = Executor::execute(cmd, store);
-                    send_all(client_fd, response + '\n');
+                    message_sent = send_all(client_fd, response + '\n');
                 }
                 catch (const Error &e)
                 {
                     // e.g. "-ERR LEXER006 unknown keyword: GETS"
-                    send_all(client_fd, std::string{"-ERR "} + e.what() + '\n');
+                    message_sent = send_all(client_fd, std::string{"-ERR "} + e.what() + '\n');
                 }
                 catch (...)
                 {
                     // anything that isn't ours (e.g. std::bad_alloc): reply rather than let it kill the server
-                    send_all(client_fd, "-ERR\n");
+                    message_sent = send_all(client_fd, "-ERR\n");
                 }
-                // TODO: clear() empties it but keeps the allocated buffer for the next line; = {} may free it
-                current_message = {};
+                current_message.clear();
+                if (!message_sent)
+                {
+                    std::cout << "client disconnected" << '\n';
+                    break;
+                }
             }
+
             else
             {
-                // TODO: the readme says max line is 16 KiB, then -ERR and close. Nothing enforces it,
                 //       so a client that never sends '\n' grows current_message until memory runs out.
                 current_message.push_back(c);
+
+                if (current_message.size() > MAX_LINE)
+                {
+                    perror("Line longer then max was sent by client - casuing a focrceful disconect");
+                    break;
+                }
             }
         }
     }
