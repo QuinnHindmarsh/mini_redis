@@ -26,6 +26,8 @@ namespace Executor
             return store.del(cmd.args[0]) ? ":1" : ":0";
         case Keyword::exists:
             return store.exists(cmd.args[0]) ? ":1" : ":0";
+        case Keyword::type:
+            return static_cast<std::string>(Value_util::value_type_to_string(store.type(cmd.args[0])));
         case Keyword::incr:
             return Value_util::to_string(Value{store.incr(cmd.args[0])});
         case Keyword::decr:
