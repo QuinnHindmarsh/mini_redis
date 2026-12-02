@@ -10,16 +10,36 @@
 
 enum class Keyword : std::size_t
 {
+    ping,
     set,
     get,
+    del,
+    exists,
+    type,
+    incr,
+    decr,
     num_keywords
 };
 
 namespace Keyword_util
 {
 
-    inline constexpr std::array<std::size_t, 2> arg_count{/* set */ 2, /* get */ 1}; // excludes num_keywords
-    inline constexpr std::array<std::string_view, 2> names{/* set */ "SET", /* get */ "GET"};
+    inline constexpr std::array<std::size_t, 8> arg_count{/* ping */ 0,
+                                                          /* set */ 2,
+                                                          /* get */ 1,
+                                                          /* del */ 1,
+                                                          /* exists */ 1,
+                                                          /* type*/ 1,
+                                                          /* incr */ 1,
+                                                          /* decr */ 1}; // excludes num_keywords
+    inline constexpr std::array<std::string_view, 8> names{/* ping */ "PING",
+                                                           /* set */ "SET",
+                                                           /* get */ "GET",
+                                                           /* del */ "DEL",
+                                                           /* exists */ "EXISTS",
+                                                           /*type*/ "TYPE",
+                                                           /* incr */ "INCR",
+                                                           /* decr */ "DECR"};
 
     // Enforces both arrays are updated when new keywords are added
     // arg_count[i] is the amount of args for the ith keyword in Keyword. Order matters.

@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>     // int64_t
 #include <string>      // std::string, std::to_string
+#include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v, std::decay_t
+#include <utility>     // std::unreachable
 #include <variant>     // std::variant, std::monostate, std::visit
 
 using Value = std::variant<int64_t, std::string>;
@@ -18,12 +20,18 @@ struct with_null<std::variant<Ts...>>
 template <typename V>
 using with_null_t = typename with_null<V>::type;
 
-// Implicitly inlines the Value variant. Automatically updates when new types are added to Value.
-// Value_or_null v{} will initialise to monostate which represents null
+// Value with std::monostate (null) added at the front. Automatically updates when new types are added to Value.
+// Value_or_null v{} will initialise to monostate, which represents null.
 using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
 {
+    enum class Value_type
+    {
+        none,
+        int64,
+        string,
+    };
 
     inline constexpr auto to_string_lambda{
         [](const auto &x) -> std::string
@@ -63,4 +71,53 @@ namespace Value_util
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
+
+    inline constexpr auto to_value_type_lambda{
+        [](const auto &x) -> Value_type
+        {
+            using T = std::decay_t<decltype(x)>;
+
+            if constexpr (std::is_same_v<T, std::monostate>)
+            {
+                return Value_type::none;
+            }
+            else if constexpr (std::is_same_v<T, std::string>)
+            {
+                return Value_type::string;
+            }
+            else if constexpr (std::is_same_v<T, int64_t>)
+            {
+                return Value_type::int64;
+            }
+            else
+            {
+                static_assert(false, "unhandled type in value");
+            }
+        }};
+
+    inline Value_type to_value_type(const Value &v)
+    {
+        return std::visit(to_value_type_lambda, v);
+    }
+
+    inline Value_type to_value_type(const Value_or_null &v)
+    {
+        return std::visit(to_value_type_lambda, v);
+    }
+
+    // No default: so -Wswitch -Werror fails the build if a new Value_type isn't handled here.
+    inline constexpr std::string_view value_type_to_string(Value_type vt)
+    {
+        switch (vt)
+        {
+        case Value_type::none:
+            return "_";
+        case Value_type::string:
+            return "+string";
+        case Value_type::int64:
+            return "+int";
+        }
+        std::unreachable(); // Only reachable if vt holds a value outside the enum (e.g. a bad cast).
+    }
+
 }

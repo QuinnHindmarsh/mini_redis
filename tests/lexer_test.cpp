@@ -13,6 +13,24 @@
 
 // ---------- keywords ----------
 
+TEST(LexerKeyword, PingUppercase)
+{
+    const std::vector<Token> expected{Keyword::ping};
+    EXPECT_EQ(Lexer::tokenise("PING"), expected);
+}
+
+TEST(LexerKeyword, PingLowercase)
+{
+    const std::vector<Token> expected{Keyword::ping};
+    EXPECT_EQ(Lexer::tokenise("ping"), expected);
+}
+
+TEST(LexerKeyword, PingMixedCase)
+{
+    const std::vector<Token> expected{Keyword::ping};
+    EXPECT_EQ(Lexer::tokenise("pInG"), expected);
+}
+
 TEST(LexerKeyword, GetUppercase)
 {
     const std::vector<Token> expected{Keyword::get};
@@ -59,6 +77,96 @@ TEST(LexerKeyword, SetLeadingAndTrailingSpace)
 {
     const std::vector<Token> expected{Keyword::set};
     EXPECT_EQ(Lexer::tokenise("    SET    "), expected);
+}
+
+TEST(LexerKeyword, DelUppercase)
+{
+    const std::vector<Token> expected{Keyword::del};
+    EXPECT_EQ(Lexer::tokenise("DEL"), expected);
+}
+
+TEST(LexerKeyword, DelLowercase)
+{
+    const std::vector<Token> expected{Keyword::del};
+    EXPECT_EQ(Lexer::tokenise("del"), expected);
+}
+
+TEST(LexerKeyword, DelMixedCase)
+{
+    const std::vector<Token> expected{Keyword::del};
+    EXPECT_EQ(Lexer::tokenise("dEl"), expected);
+}
+
+TEST(LexerKeyword, ExistsUppercase)
+{
+    const std::vector<Token> expected{Keyword::exists};
+    EXPECT_EQ(Lexer::tokenise("EXISTS"), expected);
+}
+
+TEST(LexerKeyword, ExistsLowercase)
+{
+    const std::vector<Token> expected{Keyword::exists};
+    EXPECT_EQ(Lexer::tokenise("exists"), expected);
+}
+
+TEST(LexerKeyword, ExistsMixedCase)
+{
+    const std::vector<Token> expected{Keyword::exists};
+    EXPECT_EQ(Lexer::tokenise("eXiStS"), expected);
+}
+
+TEST(LexerKeyword, TypeUppercase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("TYPE"), expected);
+}
+
+TEST(LexerKeyword, TypeLowercase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("type"), expected);
+}
+
+TEST(LexerKeyword, TypeMixedCase)
+{
+    const std::vector<Token> expected{Keyword::type};
+    EXPECT_EQ(Lexer::tokenise("tYpE"), expected);
+}
+
+TEST(LexerKeyword, IncrUppercase)
+{
+    const std::vector<Token> expected{Keyword::incr};
+    EXPECT_EQ(Lexer::tokenise("INCR"), expected);
+}
+
+TEST(LexerKeyword, IncrLowercase)
+{
+    const std::vector<Token> expected{Keyword::incr};
+    EXPECT_EQ(Lexer::tokenise("incr"), expected);
+}
+
+TEST(LexerKeyword, IncrMixedCase)
+{
+    const std::vector<Token> expected{Keyword::incr};
+    EXPECT_EQ(Lexer::tokenise("iNcR"), expected);
+}
+
+TEST(LexerKeyword, DecrUppercase)
+{
+    const std::vector<Token> expected{Keyword::decr};
+    EXPECT_EQ(Lexer::tokenise("DECR"), expected);
+}
+
+TEST(LexerKeyword, DecrLowercase)
+{
+    const std::vector<Token> expected{Keyword::decr};
+    EXPECT_EQ(Lexer::tokenise("decr"), expected);
+}
+
+TEST(LexerKeyword, DecrMixedCase)
+{
+    const std::vector<Token> expected{Keyword::decr};
+    EXPECT_EQ(Lexer::tokenise("dEcR"), expected);
 }
 
 TEST(LexerKeyword, RejectsUnknownKeyword)
@@ -483,23 +591,23 @@ TEST(LexerOverflow, MaxWithPlusFits)
 
 TEST(LexerOverflow, RejectsMaxPlusOne)
 {
-    EXPECT_ERROR(Lexer::tokenise(":9223372036854775808"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":9223372036854775808"), Error_code::value_out_of_range);
 }
 
 TEST(LexerOverflow, RejectsMaxPlusOneWithPlus)
 {
-    EXPECT_ERROR(Lexer::tokenise(":+9223372036854775808"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":+9223372036854775808"), Error_code::value_out_of_range);
 }
 
 // fits in uint64_t but not int64_t
 TEST(LexerOverflow, RejectsUint64Max)
 {
-    EXPECT_ERROR(Lexer::tokenise(":18446744073709551615"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":18446744073709551615"), Error_code::value_out_of_range);
 }
 
 TEST(LexerOverflow, RejectsFarTooLarge)
 {
-    EXPECT_ERROR(Lexer::tokenise(":99999999999999999999999999"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":99999999999999999999999999"), Error_code::value_out_of_range);
 }
 
 // ---------- underflow ----------
@@ -512,12 +620,12 @@ TEST(LexerUnderflow, MinFits)
 
 TEST(LexerUnderflow, RejectsMinMinusOne)
 {
-    EXPECT_ERROR(Lexer::tokenise(":-9223372036854775809"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":-9223372036854775809"), Error_code::value_out_of_range);
 }
 
 TEST(LexerUnderflow, RejectsFarTooSmall)
 {
-    EXPECT_ERROR(Lexer::tokenise(":-99999999999999999999999999"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":-99999999999999999999999999"), Error_code::value_out_of_range);
 }
 
 // ---------- unterminated quotes ----------
@@ -882,5 +990,5 @@ TEST(LexerLeadingZeros, MinFits)
 
 TEST(LexerLeadingZeros, RejectsOverflow)
 {
-    EXPECT_ERROR(Lexer::tokenise(":0009223372036854775808"), Error_code::lexer_integer_out_of_range);
+    EXPECT_ERROR(Lexer::tokenise(":0009223372036854775808"), Error_code::value_out_of_range);
 }
