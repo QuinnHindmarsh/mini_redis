@@ -8,7 +8,7 @@
 int main()
 {
     Store store{};
-    Thread_pool thread_pool{};
+    Thread_pool thread_pool{1}; // set to 1 as store is not yet locked
     uint16_t port{6379};
 
     // SOMEDAY: the constructor throws Error (e.g. SERVER003 when the port is in use). Uncaught, that calls
