@@ -13,7 +13,7 @@ Codes are `AREA` + a three digit number, numbered from 001 within each area.
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
 | LEXER001 | `lexer_malformed_integer` | integer is not of the form (+\|-)?[0-9]+ | `:abc`, `:1.5`, `:++4`, `:+-1`, `:1$a` |
-| LEXER002 | `lexer_integer_out_of_range` | integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809` |
+| LEXER002 | (retired) | replaced by VALUE001 | none |
 | LEXER003 | `lexer_empty_integer` | integer has no digits | `:`, `:+`, `:-` |
 | LEXER004 | `lexer_empty_string` | string is empty | `$`, `$""` |
 | LEXER005 | `lexer_unterminated_quote` | quoted string has no closing quote | `$"abc`, `$"abc\"` |
@@ -35,6 +35,22 @@ PARSER003 is checked before PARSER004, so `GET SET` is PARSER003 even though the
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
 | EXECUTOR001 | `executor_not_implemented` | keyword is not implemented yet | none: every keyword the lexer accepts is implemented; this guards new ones |
+
+## Store (`src/store/store.cpp`)
+
+Thrown by `Store::incr`/`Store::decr`. The detail is the key, and the stored value is left unchanged.
+
+| Code | Enum | Reason | Example input |
+|------|------|--------|---------------|
+| STORE001 | `store_value_not_integer` | value is not an integer | `SET :4 $4` then `INCR :4` |
+
+## Value
+
+Value errors are about the value itself, so any stage can throw them: today `src/protocol/lexer.cpp` for integer literals and `src/store/store.cpp` for INCR/DECR. The detail is the offending token (lexer) or the key (INCR/DECR).
+
+| Code | Enum | Reason | Example input |
+|------|------|--------|---------------|
+| VALUE001 | `value_out_of_range` | integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809`, `SET $a :9223372036854775807` then `INCR $a`, `SET $a :-9223372036854775808` then `DECR $a` |
 
 ## Server (`src/net/server.cpp`)
 

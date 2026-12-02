@@ -44,7 +44,7 @@ namespace Lexer
 
             if (ec == std::errc::result_out_of_range)
             {
-                throw Error{Error_code::lexer_integer_out_of_range, token};
+                throw Error{Error_code::value_out_of_range, token};
             }
             if (ec != std::errc{} || ptr != s.data() + s.size())
             {

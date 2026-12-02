@@ -7,12 +7,23 @@
 #include "../src/types/value.h"     // Value
 #include "expect_error.h"           // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE
 
 #include <vector>
 
 // Tokens are built by hand so these tests only exercise the parser.
 // The ParserFromLexer suite at the bottom checks the two stages together.
+
+// ---------- valid PING ----------
+
+TEST(ParserPing, NoArgs)
+{
+    const std::vector<Token> tokens{Keyword::ping};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::ping);
+    EXPECT_TRUE(cmd.args.empty());
+}
 
 // ---------- valid GET ----------
 
@@ -90,7 +101,68 @@ TEST(ParserSet, SameTextDifferentTypes)
     EXPECT_EQ(cmd.args, (std::vector<Value>{Value{"1"}, Value{1}}));
 }
 
+// ---------- valid DEL ----------
+
+TEST(ParserDel, StringKey)
+{
+    const std::vector<Token> tokens{Keyword::del, Value{"abc"}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::del);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{"abc"}}));
+}
+
+// ---------- valid EXISTS ----------
+
+TEST(ParserExists, IntKey)
+{
+    const std::vector<Token> tokens{Keyword::exists, Value{1}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::exists);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{1}}));
+}
+
+// ---------- valid TYPE ----------
+
+TEST(ParserType, StringKey)
+{
+    const std::vector<Token> tokens{Keyword::type, Value{"a"}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::type);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{"a"}}));
+}
+
+// ---------- valid INCR ----------
+
+TEST(ParserIncr, IntKey)
+{
+    const std::vector<Token> tokens{Keyword::incr, Value{2}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::incr);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{2}}));
+}
+
+// ---------- valid DECR ----------
+
+TEST(ParserDecr, StringKey)
+{
+    const std::vector<Token> tokens{Keyword::decr, Value{"a"}};
+    const Command cmd{Parser::parse(tokens)};
+
+    EXPECT_EQ(cmd.keyword, Keyword::decr);
+    EXPECT_EQ(cmd.args, (std::vector<Value>{Value{"a"}}));
+}
+
 // ---------- wrong number of args ----------
+
+TEST(ParserArgCount, PingOneArg)
+{
+    const std::vector<Token> tokens{Keyword::ping, Value{"a"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
 
 TEST(ParserArgCount, GetNoArgs)
 {
@@ -119,6 +191,66 @@ TEST(ParserArgCount, SetOneArg)
 TEST(ParserArgCount, SetTooManyArgs)
 {
     const std::vector<Token> tokens{Keyword::set, Value{"a"}, Value{1}, Value{2}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, DelNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::del};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, DelTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::del, Value{"a"}, Value{"b"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, ExistsNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::exists};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, ExistsTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::exists, Value{"a"}, Value{"b"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, TypeNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::type};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, TypeTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::type, Value{"a"}, Value{"b"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, IncrNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::incr};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, IncrTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::incr, Value{"a"}, Value{"b"}};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, DecrNoArgs)
+{
+    const std::vector<Token> tokens{Keyword::decr};
+    EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
+}
+
+TEST(ParserArgCount, DecrTooManyArgs)
+{
+    const std::vector<Token> tokens{Keyword::decr, Value{"a"}, Value{"b"}};
     EXPECT_ERROR(Parser::parse(tokens), Error_code::parser_wrong_arg_count);
 }
 

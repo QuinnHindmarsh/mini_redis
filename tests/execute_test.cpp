@@ -6,10 +6,20 @@
 #include "../src/types/value.h"   // Value, Value_or_null
 #include "expect_error.h"         // EXPECT_ERROR
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_FALSE
 
 // Commands are built by hand so these tests only exercise the executor (and the store under it).
 // pipeline_test.cpp checks lexer -> parser -> executor together.
+
+// ---------- PING ----------
+
+TEST(ExecutorPing, RepliesPong)
+{
+    Store store{};
+    const Command cmd{Keyword::ping, {}};
+
+    EXPECT_EQ(Executor::execute(cmd, store), "+PONG");
+}
 
 // ---------- SET ----------
 
@@ -62,6 +72,117 @@ TEST(ExecutorGet, MissingKey)
     Store store{};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), "_");
+}
+
+// ---------- DEL ----------
+
+TEST(ExecutorDel, ExistingKey)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{1});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":1");
+}
+
+TEST(ExecutorDel, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":0");
+}
+
+// ---------- EXISTS ----------
+
+TEST(ExecutorExists, ExistingKey)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{1});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":1");
+}
+
+TEST(ExecutorExists, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":0");
+}
+
+// ---------- TYPE ----------
+
+TEST(ExecutorType, IntValue)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{5});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "+int");
+}
+
+TEST(ExecutorType, StringValue)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{"hello"});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "+string");
+}
+
+TEST(ExecutorType, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "_");
+}
+
+// TYPE only reads: it must not create the key the way INCR/DECR do
+TEST(ExecutorType, MissingKeyNotCreated)
+{
+    Store store{};
+    Executor::execute(Command{Keyword::type, {Value{"a"}}}, store);
+
+    EXPECT_FALSE(store.exists(Value{"a"}));
+}
+
+// ---------- INCR ----------
+
+TEST(ExecutorIncr, ExistingInt)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{2});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":3");
+}
+
+TEST(ExecutorIncr, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":1");
+}
+
+// the store's error is not caught by the executor; handle_client turns it into the -ERR reply
+TEST(ExecutorIncr, StringValueThrows)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{"4"});
+
+    EXPECT_ERROR(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), Error_code::store_value_not_integer);
+}
+
+// ---------- DECR ----------
+
+TEST(ExecutorDecr, ExistingInt)
+{
+    Store store{};
+    store.set(Value{"a"}, Value{3});
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":2");
+}
+
+TEST(ExecutorDecr, MissingKey)
+{
+    Store store{};
+
+    EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":-1");
 }
 
 // ---------- errors ----------

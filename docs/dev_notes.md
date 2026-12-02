@@ -9,6 +9,6 @@
 3. Add the keyword to the switch in src/store/execute.cpp
 4. Add the interface that will implement this keyword to store.
 5. Add new errors to src/types/error.h and docs/errors.md if needed.
-6. Add test cases to tests/lexer_test.cpp (keyword is recognised), tests/parser_test.cpp (right and wrong arg counts), tests/execute_test.cpp and tests/pipeline_test.cpp (the reply format end to end).
+6. Add test cases to tests/lexer_test.cpp (keyword is recognised), tests/parser_test.cpp (right and wrong arg counts), tests/execute_test.cpp and tests/pipeline_test.cpp (the reply format end to end), and store_test.cpp.
 7. Add the new command to /readme.
 Note: if the keyword requires more advanced functionality such as specific args must be a certain type this will require a restructure of the parser. 
