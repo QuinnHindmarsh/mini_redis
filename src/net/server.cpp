@@ -47,7 +47,9 @@ void Server::run()
             perror("accept");
             continue;
         }
-        Handle_client::handle_client(std::move(client), m_store);
+        m_pool.submit(
+            [this, fd = std::move(client)]() mutable -> void
+            { Handle_client::handle_client(std::move(fd), m_store); });
     }
 }
 
