@@ -14,6 +14,7 @@
 ### TODO: 
 - [x] End to end tests with sockets
 - [ ] Add concurrency
+    - 2/12 - Works but only one lock for the hashmap 
 - [ ] Add the AOF writer 
 
 
@@ -302,12 +303,12 @@ get("$a", ":abc") // -ERR
     - Both are checked in the store so the check and the write happen under the store's lock
 
 ## Stretch goals
-- Consistent/circular hashing to dynamically adjust the number of shards.
-- Develop and use my own lock-free job queue for the thread pool. Lock free hashmap?
-- Change jobs from one per connection to one per request, so more than 12 clients can be served at once. This needs per-connection ordering, since two requests from the same client could run on different workers and reply out of order.
-- Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
-- Support for more types.
+- Develop and use my own lock-free job queue.
+- Lock free map. Or:
+    - semaphores to allow as many readers at once
+    - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
+    - Consistent/circular hashing to dynamically adjust the number of shards.
+- I like the idea of doing a lock free queue, then those for the map. As then I get to implement lock free datastructures + circular hashing.
+
 - Pipe operator (pipe get into set etc)
 - Full logging
-- Order garuntee across clients? is this feasible without being super slow?
-- semaphores to allow as many readers at once

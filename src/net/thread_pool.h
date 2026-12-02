@@ -10,7 +10,6 @@
 class Thread_pool
 {
 public:
-    // soon: stubbing out temporarily to get compiling
     explicit Thread_pool(std::size_t thread_count = 12);
     ~Thread_pool();
 
