@@ -22,21 +22,14 @@
 ### Understanding the basics of sockets: 
 #### Completed:
 - Single-client blocking PING/PONG server works (tested with nc).
-- Client successfully interacts with the ping/pong server
+- Client successfully interacts with the ping/pong server. 29/11/26
 
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
 #### completed
-- Set/Get both work end to end over sockets
+- Set/Get both work end to end over sockets. 1/12/26
 
 ### Implement remaining keywords
-- [ ] PING
-- [ ] DEL
-- [ ] EXISTS
-- [ ] TYPE
-- [ ] INCR
-- [ ] DECR
-
-
+- All planned commmands implemented - However still no support for AoF writter or concurancy. 2/12/26
 
 ## Code structure 
 ```
