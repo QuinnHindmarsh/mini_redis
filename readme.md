@@ -12,7 +12,7 @@
 ## Progress/current state
 
 ### TODO: 
-- [ ] End to end tests with sockets
+- [x] End to end tests with sockets
 - [ ] Add concurrency
 - [ ] Add the AOF writer 
 
@@ -39,7 +39,7 @@
 - [X] Implement thread_pool
 - [X] Integrate thread_pool - works with single thread
 - [ ] Fragment map so multiple threads can access the map simultaneously 
-- [ ] Check it supports multiple clients simultaniously 
+- [x] Check it supports multiple clients simultaniously 
 
 ## Code structure 
 ```
