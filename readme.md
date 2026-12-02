@@ -14,7 +14,6 @@
 ### TODO: 
 - [ ] update code tree
 - [ ] End to end tests with sockets
-- [ ] Add the rest of the keywords
 - [ ] Add concurancy
 - [ ] Add the AOFwriter 
 
@@ -29,14 +28,17 @@
 - Set/Get both work end to end over sockets
 
 ### Implement remaining keywords
-- [ ] PING
-- [ ] DEL
-- [ ] EXISTS
-- [ ] TYPE
-- [ ] INCR
-- [ ] DECR
+- [X] PING
+- [X] DEL
+- [X] EXISTS
+- [X] TYPE
+- [X] INCR
+- [X] DECR
 
-
+### Add concurancy 
+- [ ] Get thread pool to work with a single thread 
+- [ ] Add threads so multiple clients can be handled at once 
+- [ ] Fragmate map so multiple threads can access the map simultaniously 
 
 ## Code structure 
 ```
