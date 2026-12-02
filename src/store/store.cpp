@@ -34,6 +34,16 @@ bool Store::exists(const Value &key) const
     return m_map.contains(key);
 }
 
+Value_util::Value_type Store::type(const Value &key) const
+{
+    auto itr = m_map.find(key);
+    if (itr == m_map.end())
+    {
+        return Value_util::Value_type::none;
+    }
+    
+}
+
 int64_t Store::incr(const Value &key)
 {
     return increment_by(key, 1);
