@@ -12,7 +12,6 @@
 ## Progress/current state
 
 ### TODO: 
-- [X] update code tree
 - [ ] End to end tests with sockets
 - [ ] Add concurrency
 - [ ] Add the AOF writer 
@@ -37,9 +36,10 @@
 - [X] DECR
 
 ### Add concurrency 
-- [ ] Get thread pool to work with a single thread 
-- [ ] Add threads so multiple clients can be handled at once 
+- [X] Implement thread_pool
+- [X] Integrate thread_pool - works with single thread
 - [ ] Fragment map so multiple threads can access the map simultaneously 
+- [ ] Check it supports multiple clients simultaniously 
 
 ## Code structure 
 ```
