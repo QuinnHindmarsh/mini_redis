@@ -12,7 +12,6 @@ enum class Error_code
 {
     // Lexer
     lexer_malformed_integer,
-    lexer_integer_out_of_range,
     lexer_empty_integer,
     lexer_empty_string,
     lexer_unterminated_quote,
@@ -26,6 +25,12 @@ enum class Error_code
 
     // Executor
     executor_not_implemented,
+
+    // Store
+    store_value_not_integer,
+
+    // Value
+    value_out_of_range,
 
     // Server
     server_socket_failed,
@@ -44,26 +49,46 @@ namespace Error_util
     {
         switch (code)
         {
-        case Error_code::lexer_malformed_integer:    return "LEXER001";
-        case Error_code::lexer_integer_out_of_range: return "LEXER002";
-        case Error_code::lexer_empty_integer:        return "LEXER003";
-        case Error_code::lexer_empty_string:         return "LEXER004";
-        case Error_code::lexer_unterminated_quote:   return "LEXER005";
-        case Error_code::lexer_unknown_keyword:      return "LEXER006";
+        case Error_code::lexer_malformed_integer:
+            return "LEXER001";
+        case Error_code::lexer_empty_integer:
+            return "LEXER003";
+        case Error_code::lexer_empty_string:
+            return "LEXER004";
+        case Error_code::lexer_unterminated_quote:
+            return "LEXER005";
+        case Error_code::lexer_unknown_keyword:
+            return "LEXER006";
 
-        case Error_code::parser_empty_command:       return "PARSER001";
-        case Error_code::parser_missing_keyword:     return "PARSER002";
-        case Error_code::parser_unexpected_keyword:  return "PARSER003";
-        case Error_code::parser_wrong_arg_count:     return "PARSER004";
+        case Error_code::parser_empty_command:
+            return "PARSER001";
+        case Error_code::parser_missing_keyword:
+            return "PARSER002";
+        case Error_code::parser_unexpected_keyword:
+            return "PARSER003";
+        case Error_code::parser_wrong_arg_count:
+            return "PARSER004";
 
-        case Error_code::executor_not_implemented:   return "EXECUTOR001";
+        case Error_code::executor_not_implemented:
+            return "EXECUTOR001";
 
-        case Error_code::server_socket_failed:       return "SERVER001";
-        case Error_code::server_setsockopt_failed:   return "SERVER002";
-        case Error_code::server_bind_failed:         return "SERVER003";
-        case Error_code::server_listen_failed:       return "SERVER004";
+        case Error_code::store_value_not_integer:
+            return "STORE001";
 
-        case Error_code::count:                      break; // not a real code
+        case Error_code::value_out_of_range:
+            return "VALUE001";
+
+        case Error_code::server_socket_failed:
+            return "SERVER001";
+        case Error_code::server_setsockopt_failed:
+            return "SERVER002";
+        case Error_code::server_bind_failed:
+            return "SERVER003";
+        case Error_code::server_listen_failed:
+            return "SERVER004";
+
+        case Error_code::count:
+            break; // not a real code
         }
         std::unreachable();
     }
@@ -72,26 +97,46 @@ namespace Error_util
     {
         switch (code)
         {
-        case Error_code::lexer_malformed_integer:    return "integer is not of the form (+|-)?[0-9]+";
-        case Error_code::lexer_integer_out_of_range: return "integer does not fit in a signed 64 bit integer";
-        case Error_code::lexer_empty_integer:        return "integer has no digits";
-        case Error_code::lexer_empty_string:         return "string is empty";
-        case Error_code::lexer_unterminated_quote:   return "quoted string has no closing quote";
-        case Error_code::lexer_unknown_keyword:      return "unknown keyword";
+        case Error_code::lexer_malformed_integer:
+            return "integer is not of the form (+|-)?[0-9]+";
+        case Error_code::lexer_empty_integer:
+            return "integer has no digits";
+        case Error_code::lexer_empty_string:
+            return "string is empty";
+        case Error_code::lexer_unterminated_quote:
+            return "quoted string has no closing quote";
+        case Error_code::lexer_unknown_keyword:
+            return "unknown keyword";
 
-        case Error_code::parser_empty_command:       return "command is empty";
-        case Error_code::parser_missing_keyword:     return "command does not start with a keyword";
-        case Error_code::parser_unexpected_keyword:  return "keyword found where an argument was expected";
-        case Error_code::parser_wrong_arg_count:     return "wrong number of arguments for this keyword";
+        case Error_code::parser_empty_command:
+            return "command is empty";
+        case Error_code::parser_missing_keyword:
+            return "command does not start with a keyword";
+        case Error_code::parser_unexpected_keyword:
+            return "keyword found where an argument was expected";
+        case Error_code::parser_wrong_arg_count:
+            return "wrong number of arguments for this keyword";
 
-        case Error_code::executor_not_implemented:   return "keyword is not implemented yet";
+        case Error_code::executor_not_implemented:
+            return "keyword is not implemented yet";
 
-        case Error_code::server_socket_failed:       return "could not create the listening socket";
-        case Error_code::server_setsockopt_failed:   return "could not set the listening socket's options";
-        case Error_code::server_bind_failed:         return "could not bind the listening socket to the port";
-        case Error_code::server_listen_failed:       return "could not start listening on the socket";
+        case Error_code::store_value_not_integer:
+            return "value is not an integer";
 
-        case Error_code::count:                      break; // not a real code
+        case Error_code::value_out_of_range:
+            return "integer does not fit in a signed 64 bit integer";
+
+        case Error_code::server_socket_failed:
+            return "could not create the listening socket";
+        case Error_code::server_setsockopt_failed:
+            return "could not set the listening socket's options";
+        case Error_code::server_bind_failed:
+            return "could not bind the listening socket to the port";
+        case Error_code::server_listen_failed:
+            return "could not start listening on the socket";
+
+        case Error_code::count:
+            break; // not a real code
         }
         std::unreachable();
     }
