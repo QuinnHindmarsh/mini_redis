@@ -303,10 +303,11 @@ get("$a", ":abc") // -ERR
 
 ## Stretch goals
 - Consistent/circular hashing to dynamically adjust the number of shards.
-- Develop and use my own lock-free job queue for the thread pool.
+- Develop and use my own lock-free job queue for the thread pool. Lock free hashmap?
 - Change jobs from one per connection to one per request, so more than 12 clients can be served at once. This needs per-connection ordering, since two requests from the same client could run on different workers and reply out of order.
 - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
 - Support for more types.
 - Pipe operator (pipe get into set etc)
 - Full logging
 - Order garuntee across clients? is this feasible without being super slow?
+- semaphores to allow as many readers at once
