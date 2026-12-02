@@ -1,9 +1,10 @@
 #pragma once
 #include <cstdint>     // int64_t
 #include <string>      // std::string, std::to_string
+#include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v, std::decay_t
+#include <utility>     // std::unreachable
 #include <variant>     // std::variant, std::monostate, std::visit
-#include <utility>     // std::to_underlying
 
 using Value = std::variant<int64_t, std::string>;
 
@@ -19,8 +20,8 @@ struct with_null<std::variant<Ts...>>
 template <typename V>
 using with_null_t = typename with_null<V>::type;
 
-// Implicitly inlines the Value variant. Automatically updates when new types are added to Value.
-// Value_or_null v{} will initialise to monostate which represents null
+// Value with std::monostate (null) added at the front. Automatically updates when new types are added to Value.
+// Value_or_null v{} will initialise to monostate, which represents null.
 using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
@@ -30,11 +31,7 @@ namespace Value_util
         none,
         int64,
         string,
-        ENUM_LENGTH,
     };
-
-    // Value type should always have exactly more less elements then Value (Value doesnt contain none or ENUM_LENGTH)
-    static_assert(std::variant_size_v<Value> == std::to_underlying(Value_type::ENUM_LENGTH) - 1);
 
     inline constexpr auto to_string_lambda{
         [](const auto &x) -> std::string
@@ -59,6 +56,22 @@ namespace Value_util
             }
         }};
 
+    inline std::string to_string(const Value &v)
+    {
+        return std::visit(to_string_lambda, v);
+    }
+
+    inline std::string to_string(const Value_or_null &v)
+    {
+        return std::visit(to_string_lambda, v);
+    }
+
+    inline Value_or_null value_to_value_or_null(const Value &v)
+    {
+        return std::visit([](const auto &x)
+                          { return Value_or_null{x}; }, v);
+    }
+
     inline constexpr auto to_value_type_lambda{
         [](const auto &x) -> Value_type
         {
@@ -82,22 +95,6 @@ namespace Value_util
             }
         }};
 
-    inline std::string to_string(const Value &v)
-    {
-        return std::visit(to_string_lambda, v);
-    }
-
-    inline std::string to_string(const Value_or_null &v)
-    {
-        return std::visit(to_string_lambda, v);
-    }
-
-    inline Value_or_null value_to_value_or_null(const Value &v)
-    {
-        return std::visit([](const auto &x)
-                          { return Value_or_null{x}; }, v);
-    }
-
     inline Value_type to_value_type(const Value &v)
     {
         return std::visit(to_value_type_lambda, v);
@@ -106,6 +103,21 @@ namespace Value_util
     inline Value_type to_value_type(const Value_or_null &v)
     {
         return std::visit(to_value_type_lambda, v);
+    }
+
+    // No default: so -Wswitch -Werror fails the build if a new Value_type isn't handled here.
+    inline constexpr std::string_view value_type_to_string(Value_type vt)
+    {
+        switch (vt)
+        {
+        case Value_type::none:
+            return "_";
+        case Value_type::string:
+            return "+string";
+        case Value_type::int64:
+            return "+int";
+        }
+        std::unreachable(); // Only reachable if vt holds a value outside the enum (e.g. a bad cast).
     }
 
 }
