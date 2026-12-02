@@ -105,12 +105,13 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
 
             else
             {
-                //       so a client that never sends '\n' grows current_message until memory runs out.
                 current_message.push_back(c);
 
                 if (current_message.size() > MAX_LINE)
                 {
-                    perror("Line longer then max was sent by client - casuing a focrceful disconect");
+                    // SOMEDAY: perror appends strerror(errno), but nothing set errno here, so it prints an unrelated
+                    //       message; std::cerr fits. Also decide whether the client gets an -ERR reply before disconnect.
+                    perror("Line longer than max was sent by client - causing a forceful disconnect");
                     break;
                 }
             }

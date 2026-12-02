@@ -166,7 +166,7 @@ TEST(Store, TypeAfterDelIsNone)
     EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::none);
 }
 
-// keys are typed: the key's own type ($ vs :) has no effect, only the stored value's
+// keys are typed, so $1 misses :1; and TYPE reports the stored value's type, not the key's ($ vs :)
 TEST(Store, TypeIntKeyNotFoundByStringKey)
 {
     Store store{};

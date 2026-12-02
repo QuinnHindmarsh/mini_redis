@@ -3,7 +3,7 @@
 Every error the server throws is an `Error` (`src/types/error.h`) carrying an `Error_code`.
 Codes are `AREA` + a three digit number, numbered from 001 within each area.
 
-- The client sees: `-ERR <CODE> <reason>[: <detail>]`, e.g. `-ERR LEXER006 unknown keyword: GETS`
+- The client sees: `-ERR <CODE> <reason>[: <detail>]`, e.g. `-ERR LEXER006 Unknown keyword: GETS`
 - Detail is optional context: the offending token for most lexer errors, the OS error text for server errors.
 - Adding a code: add it to `Error_code` (above `count`, which must stay last), to both switches in `Error_util` (the compiler warns if you miss one), and to this file.
 - Never renumber or reuse a code; retire it instead, so old logs still mean the same thing.
@@ -12,29 +12,29 @@ Codes are `AREA` + a three digit number, numbered from 001 within each area.
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
-| LEXER001 | `lexer_malformed_integer` | integer is not of the form (+\|-)?[0-9]+ | `:abc`, `:1.5`, `:++4`, `:+-1`, `:1$a` |
+| LEXER001 | `lexer_malformed_integer` | Integer is not of the form (+\|-)?[0-9]+ | `:abc`, `:1.5`, `:++4`, `:+-1`, `:1$a` |
 | LEXER002 | (retired) | replaced by VALUE001 | none |
-| LEXER003 | `lexer_empty_integer` | integer has no digits | `:`, `:+`, `:-` |
-| LEXER004 | `lexer_empty_string` | string is empty | `$`, `$""` |
-| LEXER005 | `lexer_unterminated_quote` | quoted string has no closing quote | `$"abc`, `$"abc\"` |
-| LEXER006 | `lexer_unknown_keyword` | unknown keyword | `GETS`, `abc`, `123`, `GET$abc`, `$"abc"def` |
+| LEXER003 | `lexer_empty_integer` | Integer has no digits | `:`, `:+`, `:-` |
+| LEXER004 | `lexer_empty_string` | String is empty | `$`, `$""` |
+| LEXER005 | `lexer_unterminated_quote` | Quoted string has no closing quote | `$"abc`, `$"abc\"` |
+| LEXER006 | `lexer_unknown_keyword` | Unknown keyword | `GETS`, `abc`, `123`, `GET$abc`, `$"abc"def` |
 
 ## Parser (`src/protocol/parser.cpp`)
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
-| PARSER001 | `parser_empty_command` | command is empty | (empty line), whitespace only |
-| PARSER002 | `parser_missing_keyword` | command does not start with a keyword | `:10 $a` |
-| PARSER003 | `parser_unexpected_keyword` | keyword found where an argument was expected | `GET SET :10`, `SET $"a"GET $b` |
-| PARSER004 | `parser_wrong_arg_count` | wrong number of arguments for this keyword | `GET`, `GET $a :1`, `SET $3` |
+| PARSER001 | `parser_empty_command` | Command is empty | (empty line), whitespace only |
+| PARSER002 | `parser_missing_keyword` | Command does not start with a keyword | `:10 $a` |
+| PARSER003 | `parser_unexpected_keyword` | Keyword found where an argument was expected | `GET SET :10`, `SET $"a"GET $b` |
+| PARSER004 | `parser_wrong_arg_count` | Wrong number of arguments for this keyword | `GET`, `GET $a :1`, `SET $3` |
 
-PARSER003 is checked before PARSER004, so `GET SET` is PARSER003 even though the argument count is also wrong.
+PARSER003 is checked before PARSER004, so `GET SET :10` is PARSER003 even though the argument count is also wrong.
 
 ## Executor (`src/store/execute.cpp`)
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
-| EXECUTOR001 | `executor_not_implemented` | keyword is not implemented yet | none: every keyword the lexer accepts is implemented; this guards new ones |
+| EXECUTOR001 | `executor_not_implemented` | Keyword is not implemented yet | none: every keyword the lexer accepts is implemented; this guards new ones |
 
 ## Store (`src/store/store.cpp`)
 
@@ -42,7 +42,7 @@ Thrown by `Store::incr`/`Store::decr`. The detail is the key, and the stored val
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
-| STORE001 | `store_value_not_integer` | value is not an integer | `SET :4 $4` then `INCR :4` |
+| STORE001 | `store_value_not_integer` | Value is not an integer | `SET :4 $4` then `INCR :4` |
 
 ## Value
 
@@ -50,7 +50,7 @@ Value errors are about the value itself, so any stage can throw them: today `src
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
-| VALUE001 | `value_out_of_range` | integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809`, `SET $a :9223372036854775807` then `INCR $a`, `SET $a :-9223372036854775808` then `DECR $a` |
+| VALUE001 | `value_out_of_range` | Integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809`, `SET $a :9223372036854775807` then `INCR $a`, `SET $a :-9223372036854775808` then `DECR $a` |
 
 ## Server (`src/net/server.cpp`)
 
@@ -58,7 +58,15 @@ Thrown while starting up, never sent to a client. The detail is the OS's text fo
 
 | Code | Enum | Reason | Typical cause |
 |------|------|--------|---------------|
-| SERVER001 | `server_socket_failed` | could not create the listening socket | process is out of file descriptors |
-| SERVER002 | `server_setsockopt_failed` | could not set the listening socket's options | invalid option (a code bug) |
-| SERVER003 | `server_bind_failed` | could not bind the listening socket to the port | port already in use ("Address already in use") |
-| SERVER004 | `server_listen_failed` | could not start listening on the socket | rare; socket in a bad state |
+| SERVER001 | `server_socket_failed` | Could not create the listening socket | process is out of file descriptors |
+| SERVER002 | `server_setsockopt_failed` | Could not set the listening socket's options | invalid option (a code bug) |
+| SERVER003 | `server_bind_failed` | Could not bind the listening socket to the port | port already in use ("Address already in use") |
+| SERVER004 | `server_listen_failed` | Could not start listening on the socket | rare; socket in a bad state |
+
+## Thread pool (`src/net/thread_pool.cpp`)
+
+Thrown by the `Thread_pool` constructor, never sent to a client.
+
+| Code | Enum | Reason | Typical cause |
+|------|------|--------|---------------|
+| THREAD001 | `thread_pool_zero_workers` | The thread pool must contain at least 1 worker | `Thread_pool{0}` (a code bug; `thread_count` is a `std::size_t`, so negative values can't be passed) |

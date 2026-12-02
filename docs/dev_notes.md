@@ -5,7 +5,7 @@
 
 ## Adding a new keyword
 1. Add keyword to src/types/keyword.h enum
-2. Update the arg_count and names array. Its index in the enum must match the index in the array. Keep these values static. Names must be uppercase and not start with $ or :. 
+2. Update the arg_count and names arrays. Its index in the enum must match the index in the array. Keep these values static. Names must be uppercase and not start with $ or :. 
 3. Add the keyword to the switch in src/store/execute.cpp
 4. Add the interface that will implement this keyword to store.
 5. Add new errors to src/types/error.h and docs/errors.md if needed.

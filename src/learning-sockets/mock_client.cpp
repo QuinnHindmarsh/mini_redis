@@ -1,12 +1,12 @@
 #include <arpa/inet.h>  // inet_pton, htons
 #include <netinet/in.h> // sockaddr_in
-#include <sys/socket.h> // socket, connect, send, recv, MSG_NOSIGNAL
+#include <sys/socket.h> // socket, connect, send, recv, sockaddr, AF_INET, SOCK_STREAM, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t
 
 #include <array>
-#include <cstddef>     // std::size_t
-#include <cstdio>      // perror
-#include <iostream>    // std::cout
+#include <cstddef>  // std::size_t
+#include <cstdio>   // perror
+#include <iostream> // std::cout
 #include <string_view>
 
 int main()

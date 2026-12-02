@@ -7,7 +7,7 @@
 
 #include <arpa/inet.h>  // htons, htonl
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, SOMAXCONN
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, sockaddr, AF_INET, SOCK_STREAM, SOL_SOCKET, SO_REUSEADDR, SOMAXCONN
 
 #include <cerrno>       // errno
 #include <cstdint>      // uint16_t
@@ -39,7 +39,7 @@ void Server::run()
 {
     while (true)
     {
-        // accept() blocks untill a client connects.
+        // accept() blocks until a client connects.
         Fd client{accept(m_listen_fd.get(), nullptr, nullptr)}; // nullptr, nullptr. accept anyone
 
         if (!client.is_valid())

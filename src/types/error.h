@@ -38,6 +38,9 @@ enum class Error_code
     server_bind_failed,
     server_listen_failed,
 
+    // Thread pool
+    thread_pool_zero_workers,
+
     // Not a real code: the number of codes. Must stay last.
     count,
 };
@@ -87,6 +90,9 @@ namespace Error_util
         case Error_code::server_listen_failed:
             return "SERVER004";
 
+        case Error_code::thread_pool_zero_workers:
+            return "THREAD001";
+
         case Error_code::count:
             break; // not a real code
         }
@@ -98,42 +104,44 @@ namespace Error_util
         switch (code)
         {
         case Error_code::lexer_malformed_integer:
-            return "integer is not of the form (+|-)?[0-9]+";
+            return "Integer is not of the form (+|-)?[0-9]+";
         case Error_code::lexer_empty_integer:
-            return "integer has no digits";
+            return "Integer has no digits";
         case Error_code::lexer_empty_string:
-            return "string is empty";
+            return "String is empty";
         case Error_code::lexer_unterminated_quote:
-            return "quoted string has no closing quote";
+            return "Quoted string has no closing quote";
         case Error_code::lexer_unknown_keyword:
-            return "unknown keyword";
+            return "Unknown keyword";
 
         case Error_code::parser_empty_command:
-            return "command is empty";
+            return "Command is empty";
         case Error_code::parser_missing_keyword:
-            return "command does not start with a keyword";
+            return "Command does not start with a keyword";
         case Error_code::parser_unexpected_keyword:
-            return "keyword found where an argument was expected";
+            return "Keyword found where an argument was expected";
         case Error_code::parser_wrong_arg_count:
-            return "wrong number of arguments for this keyword";
+            return "Wrong number of arguments for this keyword";
 
         case Error_code::executor_not_implemented:
-            return "keyword is not implemented yet";
+            return "Keyword is not implemented yet";
 
         case Error_code::store_value_not_integer:
-            return "value is not an integer";
+            return "Value is not an integer";
 
         case Error_code::value_out_of_range:
-            return "integer does not fit in a signed 64 bit integer";
+            return "Integer does not fit in a signed 64 bit integer";
 
         case Error_code::server_socket_failed:
-            return "could not create the listening socket";
+            return "Could not create the listening socket";
         case Error_code::server_setsockopt_failed:
-            return "could not set the listening socket's options";
+            return "Could not set the listening socket's options";
         case Error_code::server_bind_failed:
-            return "could not bind the listening socket to the port";
+            return "Could not bind the listening socket to the port";
         case Error_code::server_listen_failed:
-            return "could not start listening on the socket";
+            return "Could not start listening on the socket";
+        case Error_code::thread_pool_zero_workers:
+            return "The thread pool must contain at least 1 worker";
 
         case Error_code::count:
             break; // not a real code
