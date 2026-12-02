@@ -28,7 +28,7 @@ Codes are `AREA` + a three digit number, numbered from 001 within each area.
 | PARSER003 | `parser_unexpected_keyword` | Keyword found where an argument was expected | `GET SET :10`, `SET $"a"GET $b` |
 | PARSER004 | `parser_wrong_arg_count` | Wrong number of arguments for this keyword | `GET`, `GET $a :1`, `SET $3` |
 
-PARSER003 is checked before PARSER004, so `GET SET` is PARSER003 even though the argument count is also wrong.
+PARSER003 is checked before PARSER004, so `GET SET :10` is PARSER003 even though the argument count is also wrong.
 
 ## Executor (`src/store/execute.cpp`)
 
@@ -63,9 +63,10 @@ Thrown while starting up, never sent to a client. The detail is the OS's text fo
 | SERVER003 | `server_bind_failed` | Could not bind the listening socket to the port | port already in use ("Address already in use") |
 | SERVER004 | `server_listen_failed` | Could not start listening on the socket | rare; socket in a bad state |
 
+## Thread pool (`src/net/thread_pool.cpp`)
 
-## Thread pool (`src/net/Thread_pool.cpp`)
+Thrown by the `Thread_pool` constructor, never sent to a client.
 
 | Code | Enum | Reason | Typical cause |
 |------|------|--------|---------------|
-| THREAD001 | `thread_pool_zero_workers` | Thrown in the constructor if it is initalised with zero workers (size_t, negative values cant be passed in.)| - |
+| THREAD001 | `thread_pool_zero_workers` | The thread pool must contain at least 1 worker | `Thread_pool{0}` (a code bug; `thread_count` is a `std::size_t`, so negative values can't be passed) |

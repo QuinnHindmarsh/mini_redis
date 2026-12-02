@@ -61,7 +61,8 @@ mini_redis/
 │   │   ├── handle_client.h
 │   │   ├── server.cpp - Sets up the listening socket and accepts clients
 │   │   ├── server.h
-│   │   └── thread_pool.h - Stub for now
+│   │   ├── thread_pool.cpp - Worker threads that take jobs from a queue
+│   │   └── thread_pool.h
 │   ├── protocol/ - Structure/syntax of the commands
 │   │   ├── lexer.cpp
 │   │   ├── lexer.h
@@ -87,6 +88,7 @@ mini_redis/
     ├── parser_test.cpp
     ├── pipeline_test.cpp - Lexer -> parser -> executor end to end, without sockets
     ├── store_test.cpp
+    ├── thread_pool_test.cpp
     └── value_test.cpp
 ```
 
@@ -243,8 +245,8 @@ get("$a", ":abc") // -ERR
         - :0 
 
 ### Whitespace
-- \t,\r and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
-    - i.e. SET \t \r :5      :6
+- \t, \r and " " (space) are all valid whitespace. Any nonzero amount of whitespace acts as a delimiter and separates tokens, unless it is inside quotes.
+    - e.g. SET \t \r :5      :6
     - is passed as SET, 5, 6. 
 - \n is not whitespace: it ends the command (see General design decisions).
 - \r is whitespace so clients that end lines with \r\n (e.g. telnet) work: the server strips the \n and the lexer skips the \r.
