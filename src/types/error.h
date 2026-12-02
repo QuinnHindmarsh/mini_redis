@@ -38,6 +38,10 @@ enum class Error_code
     server_bind_failed,
     server_listen_failed,
 
+    // Thread pool
+    thread_pool_zero_workers,
+
+
     // Not a real code: the number of codes. Must stay last.
     count,
 };
@@ -87,6 +91,9 @@ namespace Error_util
         case Error_code::server_listen_failed:
             return "SERVER004";
 
+        case Error_code::thread_pool_zero_workers:
+            return "THREAD001";
+
         case Error_code::count:
             break; // not a real code
         }
@@ -134,6 +141,8 @@ namespace Error_util
             return "could not bind the listening socket to the port";
         case Error_code::server_listen_failed:
             return "could not start listening on the socket";
+        case Error_code::thread_pool_zero_workers:
+            return "The thread pool must contain at least 1 worker";
 
         case Error_code::count:
             break; // not a real code

@@ -306,3 +306,4 @@ get("$a", ":abc") // -ERR
 - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
 - Support for more types.
 - Pipe operator (pipe get into set etc)
+- Full logging

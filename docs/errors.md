@@ -62,3 +62,10 @@ Thrown while starting up, never sent to a client. The detail is the OS's text fo
 | SERVER002 | `server_setsockopt_failed` | could not set the listening socket's options | invalid option (a code bug) |
 | SERVER003 | `server_bind_failed` | could not bind the listening socket to the port | port already in use ("Address already in use") |
 | SERVER004 | `server_listen_failed` | could not start listening on the socket | rare; socket in a bad state |
+
+
+## Thread pool (`src/net/Thread_pool.cpp`)
+
+| Code | Enum | Reason | Typical cause |
+|------|------|--------|---------------|
+| THREAD001 | `thread_pool_zero_workers` | Thrown in the constructor if it is initalised with zero workers (size_t, negative values cant be passed in.)| - |

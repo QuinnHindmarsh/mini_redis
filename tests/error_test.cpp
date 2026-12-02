@@ -1,6 +1,6 @@
 #include "../src/types/error.h" // Error, Error_code, Error_util::id
 
-#include <gtest/gtest.h> // TEST, EXPECT_STREQ, EXPECT_TRUE
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_STREQ, EXPECT_TRUE
 
 #include <string_view>
 #include <unordered_set>
@@ -21,6 +21,15 @@ TEST(Error, MessageWithoutDetail)
     const Error e{Error_code::parser_empty_command};
 
     EXPECT_STREQ(e.what(), "PARSER001 command is empty");
+}
+
+// Thrown by the Thread_pool constructor, never sent to a client, but what() should still be well formed.
+TEST(Error, ZeroWorkersMessage)
+{
+    const Error e{Error_code::thread_pool_zero_workers};
+
+    EXPECT_EQ(e.code(), Error_code::thread_pool_zero_workers);
+    EXPECT_STREQ(e.what(), "THREAD001 The thread pool must contain at least 1 worker");
 }
 
 // Catches a copy-pasted id when a new code is added.
