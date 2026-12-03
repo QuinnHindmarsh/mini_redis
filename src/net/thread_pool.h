@@ -10,7 +10,7 @@
 class Thread_pool
 {
 public:
-    explicit Thread_pool(std::size_t thread_count = 12);
+    explicit Thread_pool(std::size_t thread_count = 16);
     ~Thread_pool();
 
     Thread_pool(const Thread_pool &other) = delete;

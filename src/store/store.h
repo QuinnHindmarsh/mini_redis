@@ -4,6 +4,8 @@
 #include <cstdint>       // int64_t
 #include <unordered_map> // someday: replace with my own open_map
 #include <mutex>
+#include <vector> //sharding
+
 class Store
 {
 public:
@@ -23,9 +25,15 @@ public:
     int64_t decr(const Value &key);
 
 private:
-    std::unordered_map<Value, Value> m_map{};
-    mutable std::mutex m_mutex; // gaurds m_map. Mutable so it can be used inside const methods.
+    const int SHARD_COUNT{24};
+    const int SHARD_MASK{SHARD_COUNT - 1};
+    std::vector<std::unordered_map<Value, Value>> m_maps(SHARD_COUNT);
 
+    // gaurds m_maps. Mutable so it can be used inside const methods.
+    // One lock for erach shard
+    mutable std::vector<std::mutex> m_mutexs(SHARD_COUNT);
+
+    uint8_t get_shard_num(const Value &key);
     // The type check, overflow check and write live here, not in the executor, so later they can all
     // happen under the one shard lock. An executor doing get then set would let two INCRs both read 5 and both write 6.
     int64_t increment_by(const Value &key, int64_t delta);

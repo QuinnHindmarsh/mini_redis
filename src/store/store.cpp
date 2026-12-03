@@ -10,9 +10,14 @@
 
 Value_or_null Store::get(const Value &key) const
 {
-    std::lock_guard lock{m_mutex};
-    auto itr = m_map.find(key);
-    if (itr == m_map.end())
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex]};
+
+    auto itr = map.find(key);
+    if (itr == map.end())
     {
 
         return Value_or_null{};
@@ -22,29 +27,45 @@ Value_or_null Store::get(const Value &key) const
 
 void Store::set(const Value &key, const Value &val)
 {
-    std::lock_guard lock{m_mutex};
-    m_map[key] = val;
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex};
+    map[key] = val;
 }
 
 bool Store::del(const Value &key)
 {
-    std::lock_guard lock{m_mutex};
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex};
 
     // erase returns how many elements it removed, which is 0 or 1 as keys are unique
-    return m_map.erase(key) == 1;
+    return map.erase(key) == 1;
 }
 
 bool Store::exists(const Value &key) const
 {
-    std::lock_guard lock{m_mutex};
-    return m_map.contains(key);
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex};
+    return map.contains(key);
 }
 
 Value_util::Value_type Store::type(const Value &key) const
 {
-    std::lock_guard lock{m_mutex};
-    auto itr = m_map.find(key);
-    if (itr == m_map.end())
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex};
+    auto itr = map.find(key);
+    if (itr == map.end())
     {
         return Value_util::Value_type::none;
     }
@@ -63,12 +84,22 @@ int64_t Store::decr(const Value &key)
     return increment_by(key, -1);
 }
 
+// private
+uint8_t Store::get_shard_num(const Value &key)
+{
+    return std::hash(key) && SHARD_MASK;
+}
+
 int64_t Store::increment_by(const Value &key, int64_t delta)
 {
-    std::lock_guard lock{m_mutex};
+    uint8_t shard_num = get_shard_num(key);
+    std::mutex &mutex = m_mutexs[shard_num];
+    std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+    std::lock_guard lock{mutex};
 
     // Emplaces 0 if the key does not exist
-    auto itr{m_map.try_emplace(key, Value{int64_t{0}}).first};
+    auto itr{map.try_emplace(key, Value{int64_t{0}}).first};
 
     if (!std::holds_alternative<int64_t>(itr->second))
     {
