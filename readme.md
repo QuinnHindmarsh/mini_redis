@@ -12,9 +12,6 @@
 ## Progress/current state
 
 ### TODO: 
-- [x] End to end tests with sockets
-- [ ] Add concurrency
-    - 2/12 - Works but only one lock for the hashmap 
 - [ ] Add the AOF writer 
 
 
@@ -37,10 +34,23 @@
 - [X] DECR
 
 ### Add concurrency 
-- [X] Implement thread_pool
-- [X] Integrate thread_pool - works with single thread
-- [ ] Fragment map so multiple threads can access the map simultaneously 
-- [x] Check it supports multiple clients simultaniously 
+- [X] Implement thread_pool - 2/12
+- [X] Integrate thread_pool - works with single thread - 2/12
+- [X] Fragment map so multiple threads can access the map simultaneously - 5/12
+- [x] Check it supports multiple clients simultaniously - 2/12
+
+### AOF writer
+- [ ] Make design decisions/write docs.
+    - [ ] High level structure
+    - [ ] What to log/format to log. 
+    - [ ] Flush policy 
+- [ ] Design AOF writers interface (writing only)
+- [ ] Integrate interface to store 
+- [ ] implement AOF writer (writing only)
+- [ ] decide how to restore on startup
+- [ ] implement restore on startup
+- [ ] Tests 
+
 
 ## Code structure 
 ```
