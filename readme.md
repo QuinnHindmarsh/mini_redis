@@ -62,30 +62,30 @@ mini_redis/
 │   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
-│   │   └── main.cpp
+│   │   └── main.cpp - Handles the logic of starting the server, will later handle safe shutdown. 
 │   ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
 │   │   ├── mock_client.cpp
 │   │   └── mock_server.cpp
 │   ├── net/ - Directly dealing with the client
 │   │   ├── fd.h - Fd: owns a file descriptor and closes it when destroyed (RAII)
-│   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply
+│   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply. Contains some private helpers 
 │   │   ├── handle_client.h
 │   │   ├── server.cpp - Sets up the listening socket and accepts clients
 │   │   ├── server.h
-│   │   ├── thread_pool.cpp - Worker threads that take jobs from a queue
+│   │   ├── thread_pool.cpp - Worker threads that take jobs from a queue, each client is managed by 1 thread
 │   │   └── thread_pool.h
 │   ├── protocol/ - Structure/syntax of the commands
-│   │   ├── lexer.cpp
+│   │   ├── lexer.cpp - Converts the CLI input to a list of tokens.
 │   │   ├── lexer.h
-│   │   ├── parser.cpp
+│   │   ├── parser.cpp - Parser the list of tokens, ensures it follows the (basic) grammer rules (exactly 1 keyword, argument command matches keyword). Returns a valid command. 
 │   │   └── parser.h
 │   ├── store/ - Responsible for the main in-memory storage
-│   │   ├── execute.cpp
+│   │   ├── execute.cpp - Takes in a command/store, runs the commmand and formats the output
 │   │   ├── execute.h
-│   │   ├── store.cpp
+│   │   ├── store.cpp - Sharded hashmap that contains the actual key/value pairs.
 │   │   └── store.h
 │   └── types/ - Custom types used throughout the project.
-│       ├── command.h
+│       ├── command.h 
 │       ├── error.h - Error (the one exception type) and Error_code
 │       ├── keyword.h
 │       ├── token.h
@@ -98,6 +98,7 @@ mini_redis/
     ├── lexer_test.cpp
     ├── parser_test.cpp
     ├── pipeline_test.cpp - Lexer -> parser -> executor end to end, without sockets
+    ├── server_e2e_test.cpp - Real server on port 23000 with real client sockets: framing, multiple clients, shared keys
     ├── store_test.cpp
     ├── thread_pool_test.cpp
     └── value_test.cpp
