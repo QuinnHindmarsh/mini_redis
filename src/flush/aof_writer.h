@@ -9,9 +9,11 @@
 
 using operation = std::pair<Value, Value_or_null>;
 
+template <std::size_t Producers>
 class Aof_writer
 {
 public:
+    // Initalised to match the number of shards in store.h, each shard has 1 queue.
     Aof_writer();
 
     ~Aof_writer();
@@ -22,8 +24,7 @@ public:
     void m_shutdown();
 
 private:
-    // Each shard has a queue, must match in store.h
-    std::array<std::deque<operation>, Config::SHARD_COUNT> m_queues{};
+    std::array<std::deque<operation>, Producers> m_queues{};
     std::atomic<bool> m_stop;
     std::vector<operation> buffer{};
     std::chrono::steady_clock::time_point next_fsync{};
