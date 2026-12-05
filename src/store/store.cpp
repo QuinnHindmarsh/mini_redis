@@ -4,12 +4,18 @@
 
 #include <cstddef>    // std::size_t
 #include <cstdint>    // int64_t
+#include <filesystem> // std::filesystem::path
 #include <functional> // std::hash
 #include <limits>     // std::numeric_limits
 #include <mutex>      // std::mutex, std::lock_guard
 #include <unordered_map>
 #include <utility> // std::move
 #include <variant> // std::holds_alternative, std::get
+
+Store::Store(const std::filesystem::path &aof_path)
+    : m_writer{aof_path}
+{
+}
 
 Value_or_null Store::get(const Value &key) const
 {

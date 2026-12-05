@@ -6,6 +6,7 @@
 #include <array>         // std::array
 #include <cstddef>       // std::size_t
 #include <cstdint>       // int64_t
+#include <filesystem>    // std::filesystem::path
 #include <mutex>         // std::mutex
 #include <unordered_map> // someday: replace with my own open_map
 
@@ -13,6 +14,9 @@
 class Store
 {
 public:
+    // aof_path: forwarded to the Aof_writer. Tests pass a temporary file instead of the real log.
+    explicit Store(const std::filesystem::path &aof_path = Config::AOF_PATH);
+
     Value_or_null get(const Value &key) const;
 
     void set(Value key, Value val);
@@ -36,7 +40,7 @@ private:
     // m_maps[i] is guarded by m_mutexs[i]. Mutable so the locks can be taken inside const methods.
     std::array<std::unordered_map<Value, Value>, Config::SHARD_COUNT> m_maps{};
     mutable std::array<std::mutex, Config::SHARD_COUNT> m_mutexs{};
-    Aof_writer m_writer{};
+    Aof_writer m_writer;
 
     std::size_t get_shard_num(const Value &key) const;
 

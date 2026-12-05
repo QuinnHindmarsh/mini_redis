@@ -8,6 +8,7 @@
 #include <chrono> // std::chrono::steady_clock
 #include <cstddef> // std::size_t
 #include <deque>
+#include <filesystem> // std::filesystem::path
 #include <mutex> // std::mutex
 #include <string>
 #include <string_view>
@@ -21,7 +22,8 @@ class Aof_writer
 {
 public:
     // One queue per store shard (Config::SHARD_COUNT).
-    Aof_writer();
+    // path: the AOF file to append to. Tests pass a temporary file instead of the real log.
+    explicit Aof_writer(const std::filesystem::path &path = Config::AOF_PATH);
 
     ~Aof_writer();
 

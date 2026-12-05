@@ -1,5 +1,4 @@
 #include "aof_writer.h"
-#include "../core/config.h"
 
 #include <fcntl.h>  // open, O_* flags
 #include <unistd.h> // write, fdatasync, close
@@ -19,12 +18,12 @@
 #include <vector>
 
 // Public
-Aof_writer::Aof_writer()
+Aof_writer::Aof_writer(const std::filesystem::path &path)
 {
     // ::open's O_CREAT makes the file but not missing folders, so create logs/ first.
     // Returns false (not an error) if it already exists; only ec signals failure.
     std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path{Config::AOF_PATH}.parent_path(), ec);
+    std::filesystem::create_directories(path.parent_path(), ec);
     if (ec)
     {
         std::fprintf(stderr, "create_directories: %s\n", ec.message().c_str());
@@ -34,7 +33,7 @@ Aof_writer::Aof_writer()
     // O_CREAT:  create the file if it doesn't exist (needs the mode argument)
     // O_APPEND: every write goes to the current end of the file
     // 0644:     permissions for a newly created file (owner rw, others r)
-    m_fd = Fd{::open(Config::AOF_PATH, O_WRONLY | O_CREAT | O_APPEND, 0644)};
+    m_fd = Fd{::open(path.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644)};
 
     if (!m_fd.is_valid())
     {
