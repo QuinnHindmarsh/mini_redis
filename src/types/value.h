@@ -26,6 +26,7 @@ using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
 {
+
     enum class Value_type
     {
         none,
@@ -33,28 +34,56 @@ namespace Value_util
         string,
     };
 
-    inline constexpr auto to_string_lambda{
-        [](const auto &x) -> std::string
-        {
-            using T = std::decay_t<decltype(x)>;
+    // for hiding
+    namespace
+    {
+        inline constexpr auto to_string_lambda{
+            [](const auto &x) -> std::string
+            {
+                using T = std::decay_t<decltype(x)>;
 
-            if constexpr (std::is_same_v<T, std::monostate>)
+                if constexpr (std::is_same_v<T, std::monostate>)
+                {
+                    return "_";
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    return "$" + x;
+                }
+                else if constexpr (std::is_same_v<T, int64_t>)
+                {
+                    return ":" + std::to_string(x);
+                }
+                else
+                {
+                    static_assert(false, "unhandled type in value");
+                }
+            }};
+
+        inline constexpr auto to_value_type_lambda{
+            [](const auto &x) -> Value_type
             {
-                return "_";
-            }
-            else if constexpr (std::is_same_v<T, std::string>)
-            {
-                return "$" + x;
-            }
-            else if constexpr (std::is_same_v<T, int64_t>)
-            {
-                return ":" + std::to_string(x);
-            }
-            else
-            {
-                static_assert(false, "unhandled type in value");
-            }
-        }};
+                using T = std::decay_t<decltype(x)>;
+
+                if constexpr (std::is_same_v<T, std::monostate>)
+                {
+                    return Value_type::none;
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    return Value_type::string;
+                }
+                else if constexpr (std::is_same_v<T, int64_t>)
+                {
+                    return Value_type::int64;
+                }
+                else
+                {
+                    static_assert(false, "unhandled type in value");
+                }
+            }};
+
+    }
 
     inline std::string to_string(const Value &v)
     {
@@ -71,29 +100,6 @@ namespace Value_util
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
-
-    inline constexpr auto to_value_type_lambda{
-        [](const auto &x) -> Value_type
-        {
-            using T = std::decay_t<decltype(x)>;
-
-            if constexpr (std::is_same_v<T, std::monostate>)
-            {
-                return Value_type::none;
-            }
-            else if constexpr (std::is_same_v<T, std::string>)
-            {
-                return Value_type::string;
-            }
-            else if constexpr (std::is_same_v<T, int64_t>)
-            {
-                return Value_type::int64;
-            }
-            else
-            {
-                static_assert(false, "unhandled type in value");
-            }
-        }};
 
     inline Value_type to_value_type(const Value &v)
     {
