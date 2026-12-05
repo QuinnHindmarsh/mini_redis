@@ -1,41 +1,54 @@
-#include "../types/value.h"
-#include "../core/config.h"
+#pragma once
+#include "../core/config.h" // Config::SHARD_COUNT
+#include "../types/fd.h"    // Fd
+#include "../types/value.h" // Value, Value_or_null
 
-#include <deque>
 #include <array>
-#include <atomic>
+#include <atomic> // std::atomic
+#include <chrono> // std::chrono::steady_clock
+#include <cstddef> // std::size_t
+#include <deque>
+#include <string>
+#include <string_view>
+#include <thread> // std::thread
+#include <utility> // std::pair
 #include <vector>
-#include <chrono>
 
 using operation = std::pair<Value, Value_or_null>;
 
-template <std::size_t Producers>
 class Aof_writer
 {
 public:
-    // Initalised to match the number of shards in store.h, each shard has 1 queue.
+    // One queue per store shard (Config::SHARD_COUNT).
     Aof_writer();
 
     ~Aof_writer();
 
-    void push(operation op, size_t shard_num);
+    void push(operation op, std::size_t shard_num);
 
     // shuts down the AOF writer for all producers, not just the shard that called it.
     void shutdown();
 
 private:
-    std::array<std::deque<operation>, Producers> m_queues{};
-    std::atomic<bool> m_stop;
+    std::array<std::deque<operation>, Config::SHARD_COUNT> m_queues{};
+    std::atomic<bool> m_stop{false};
     std::vector<operation> m_buffer{};
     std::chrono::steady_clock::time_point m_next_fsync{};
+    Fd m_fd{};
+    std::string m_out{}; // declared here to prevent reallocation
+    bool m_dirty{false};
+
+    std::thread m_thread{};
 
     void drain_queues();
 
-    void write_all();
+    void write_all(std::string_view data);
 
+    // writes all elements into the page cache
     void write_buffer();
 
-    void sync(bool force = false);
+    // syncs everything in the page cache with the disk. No checks of m_next_sync.
+    void sync();
 
     void run();
 };
