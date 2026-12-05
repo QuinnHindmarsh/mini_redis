@@ -4,3 +4,4 @@ CLAUDE.md
 .vscode/settings.json
 .vscode/tasks.json
 build/
+logs/
