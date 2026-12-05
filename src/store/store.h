@@ -1,4 +1,5 @@
 #pragma once
+#include "../core/config.h" // Config::SHARD_COUNT
 #include "../types/value.h" // Value, Value_or_null, Value_util::Value_type
 
 #include <array>         // std::array
@@ -26,15 +27,13 @@ public:
     int64_t decr(const Value &key);
 
 private:
-    // static constexpr: one compile-time constant shared by every Store, usable as a std::array size.
-    static constexpr std::size_t SHARD_COUNT{32};
-    // hash & SHARD_MASK == hash % SHARD_COUNT only when SHARD_COUNT is a power of 2
-    static_assert((SHARD_COUNT & (SHARD_COUNT - 1)) == 0, "SHARD_COUNT must be a power of 2");
-    static constexpr std::size_t SHARD_MASK{SHARD_COUNT - 1};
+    // SHARD_COUNT is set in config.h. It is constexpr, so it can be used as a std::array size.
+    // hash & SHARD_MASK == hash % SHARD_COUNT only because config.h asserts SHARD_COUNT is a power of 2
+    static constexpr std::size_t SHARD_MASK{Config::SHARD_COUNT - 1};
 
     // m_maps[i] is guarded by m_mutexs[i]. Mutable so the locks can be taken inside const methods.
-    std::array<std::unordered_map<Value, Value>, SHARD_COUNT> m_maps{};
-    mutable std::array<std::mutex, SHARD_COUNT> m_mutexs{};
+    std::array<std::unordered_map<Value, Value>, Config::SHARD_COUNT> m_maps{};
+    mutable std::array<std::mutex, Config::SHARD_COUNT> m_mutexs{};
 
     std::size_t get_shard_num(const Value &key) const;
 
