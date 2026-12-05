@@ -6,8 +6,8 @@
 #include "../store/store.h"     // Store
 #include "../types/command.h"   // Command
 #include "../types/error.h"     // Error
+#include "../types/fd.h"        // Fd
 #include "../types/token.h"     // Token
-#include "fd.h"                 // Fd
 
 #include <sys/socket.h> // recv, send, MSG_NOSIGNAL
 #include <sys/types.h>  // ssize_t

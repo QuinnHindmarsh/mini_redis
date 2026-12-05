@@ -1,7 +1,7 @@
-#include "../src/net/fd.h"          // Fd
 #include "../src/net/server.h"      // Server
 #include "../src/net/thread_pool.h" // Thread_pool
 #include "../src/store/store.h"     // Store
+#include "../src/types/fd.h"        // Fd
 
 #include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE
 
