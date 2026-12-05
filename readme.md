@@ -45,7 +45,7 @@
     - [x] What to log/format to log. 
     - [x] Flush policy 
 - [x] Design AOF writers interface (writing only) - 5/12
-- [ ] Integrate interface to store 
+- [x] Integrate interface to store 
 - [ ] implement AOF writer (writing only)
 - [ ] decide how to restore on startup
 - [ ] implement restore on startup

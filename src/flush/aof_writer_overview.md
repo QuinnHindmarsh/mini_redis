@@ -8,7 +8,7 @@
     - sleep_for(10ms)
     - drain all 32 queues into a local buffer (pop until each is empty)
     - if the buffer has data: write() it to the AOF file (→ page cache), clear the buffer, set dirty = true
-    - if dirty and now >= next_fsync: fsync() the AOF file (→ disk), set dirty = false, next_fsync = now + 1s
+    - if dirty and now >= next_fsync: fsync() the AOF file (→ disk), set dirty = false, next_fsync += 1s
 - next_fsync: steady_clock time point, set to now() + 1s before the loop
 - dirty: plain bool, true if data was written since the last fsync
 
