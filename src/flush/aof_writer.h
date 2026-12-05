@@ -18,16 +18,16 @@ public:
 
     ~Aof_writer();
 
-    void m_push(operation op, size_t shard_num);
+    void push(operation op, size_t shard_num);
 
     // shuts down the AOF writer for all producers, not just the shard that called it.
-    void m_shutdown();
+    void shutdown();
 
 private:
     std::array<std::deque<operation>, Producers> m_queues{};
     std::atomic<bool> m_stop;
-    std::vector<operation> buffer{};
-    std::chrono::steady_clock::time_point next_fsync{};
+    std::vector<operation> m_buffer{};
+    std::chrono::steady_clock::time_point m_next_fsync{};
 
     void drain_queues();
 
