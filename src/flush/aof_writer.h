@@ -8,6 +8,7 @@
 #include <chrono> // std::chrono::steady_clock
 #include <cstddef> // std::size_t
 #include <deque>
+#include <mutex> // std::mutex
 #include <string>
 #include <string_view>
 #include <thread> // std::thread
@@ -30,7 +31,10 @@ public:
     void shutdown();
 
 private:
+    // m_queues[i] is guarded by m_queue_mutexes[i].
+    // The shard lock only stops two producers pushing at once; the writer thread popping needs this lock too.
     std::array<std::deque<operation>, Config::SHARD_COUNT> m_queues{};
+    std::array<std::mutex, Config::SHARD_COUNT> m_queue_mutexes{};
     std::atomic<bool> m_stop{false};
     std::vector<operation> m_buffer{};
     std::chrono::steady_clock::time_point m_next_fsync{};

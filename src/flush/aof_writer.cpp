@@ -7,9 +7,11 @@
 #include <cassert> // assert
 #include <cerrno>  // errno, EINTR
 #include <chrono>  // std::chrono::steady_clock, std::chrono::seconds, std::chrono::milliseconds
+#include <cstddef> // std::size_t
 #include <cstdio>  // std::perror, std::fprintf
 #include <deque>
 #include <filesystem> // std::filesystem::create_directories, std::filesystem::path
+#include <mutex>      // std::lock_guard
 #include <string_view>
 #include <system_error> // std::error_code
 #include <thread>       // std::this_thread::sleep_for
@@ -50,9 +52,9 @@ Aof_writer::~Aof_writer()
 
 void Aof_writer::push(operation op, std::size_t shard_num)
 {
-    // TODO: this is not safe. race condition present if the aof writter is popping of the queues.
-    //  unsure on best solution yet (lock free, single lock, lock for each queue)
-    m_queues[shard_num].push_back(op);
+    // Called while the caller holds its shard lock, so the lock order is always shard -> queue.
+    std::lock_guard lock{m_queue_mutexes[shard_num]};
+    m_queues[shard_num].push_back(std::move(op));
 }
 
 void Aof_writer::shutdown()
@@ -63,8 +65,11 @@ void Aof_writer::shutdown()
 // Private
 void Aof_writer::drain_queues()
 {
-    for (std::deque<operation> &dq : m_queues)
+    for (std::size_t i{0}; i < m_queues.size(); ++i)
     {
+        // Held only while moving ops into m_buffer, never across the write() to page cache or sync() to disk.
+        std::lock_guard lock{m_queue_mutexes[i]};
+        std::deque<operation> &dq{m_queues[i]};
         while (!dq.empty())
         {
             m_buffer.push_back(std::move(dq.front()));

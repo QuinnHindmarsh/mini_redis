@@ -1,9 +1,10 @@
 # AOF writer
 
 ## Structure (AOF writer's perspective)
-- 32 SPSC queues (one per shard), 1 atomic stop flag
+- 32 queues (one per shard), each guarded by its own mutex, 1 atomic stop flag
     - Each key lives in exactly one shard, so per-shard queues preserve per-key order (all replay needs)
-    - No condition variable, no mutex, no has_work flag
+    - No condition variable, no has_work flag
+    - The writer locks each queue's mutex only while draining it, never across write() or fsync()
 - Loop (while !stop):
     - sleep_for(10ms)
     - drain all 32 queues into a local buffer (pop until each is empty)
@@ -17,8 +18,9 @@ Writes to the OS's page cache every 10ms, syncs this page cache with memory ever
 ## Structure (store's perspective)
 - Each shard has its own queue
 - After a write operation, the shard pushes to its queue while still holding the shard lock
-    - Shard lock means only one producer at a time, so no extra queue lock is needed
-- Nothing else: no flag, no notify, no lock beyond the shard's own
+    - Shard lock means only one producer at a time, but the writer pops concurrently, so the push also takes that queue's mutex
+    - Lock order is always shard -> queue; the writer only takes queue locks, so no deadlock
+- Nothing else: no flag, no notify
 
 ## Durability
 - Process crash: lose at most ~10ms of writes (still in queues)
@@ -39,3 +41,5 @@ Writes to the OS's page cache every 10ms, syncs this page cache with memory ever
     - decr :5 = set :5 <new value from decr>
 - So each line in the logfile can simply be "<value>, <value_or_null>. There already exists Value_util::to_string we can use for this
 
+## Strech goals 
+- From what I've looked at, each queue being lock free is likely more preformant. However I'm yet to look into lock free data structures so I'm unsure how to implement this. It'd be a fun problem, I want to do it, but for now I just want to get this to work.
