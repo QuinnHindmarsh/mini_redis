@@ -1,49 +1,139 @@
 #include "aof_writer.h"
+#include "../core/config.h"
+
+#include <fcntl.h>  // open, O_* flags
+#include <unistd.h> // write, fdatasync, close
+
+#include <cassert> // assert
+#include <cerrno>  // errno, EINTR
+#include <chrono>  // std::chrono::steady_clock, std::chrono::seconds, std::chrono::milliseconds
+#include <cstdio>  // std::perror, std::fprintf
 #include <deque>
-#include <utility>
+#include <filesystem> // std::filesystem::create_directories, std::filesystem::path
+#include <string_view>
+#include <system_error> // std::error_code
+#include <thread>       // std::this_thread::sleep_for
+#include <utility>      // std::move
+#include <vector>
 
 // Public
-template <std::size_t Producers>
-Aof_writer<Producers>::Aof_writer() : {}
+Aof_writer::Aof_writer()
+{
+    // ::open's O_CREAT makes the file but not missing folders, so create logs/ first.
+    // Returns false (not an error) if it already exists; only ec signals failure.
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path{Config::AOF_PATH}.parent_path(), ec);
+    if (ec)
+    {
+        std::fprintf(stderr, "create_directories: %s\n", ec.message().c_str());
+    }
 
-template <std::size_t Producers>
-Aof_writer<Producers>::~Aof_writer() {}
+    // O_WRONLY: open for writing only
+    // O_CREAT:  create the file if it doesn't exist (needs the mode argument)
+    // O_APPEND: every write goes to the current end of the file
+    // 0644:     permissions for a newly created file (owner rw, others r)
+    m_fd = Fd{::open(Config::AOF_PATH, O_WRONLY | O_CREAT | O_APPEND, 0644)};
 
-template <std::size_t Producers>
-void Aof_writer<Producers>::push(operation op, std::size_t shard_num) {}
+    if (!m_fd.is_valid())
+    {
+        std::perror("open");
+    }
 
-template <std::size_t Producers>
-void Aof_writer<Producers>::shutdown() {}
+    m_thread = std::thread{&Aof_writer::run, this};
+}
+
+Aof_writer::~Aof_writer()
+{
+    m_stop = true;
+    m_thread.join();
+}
+
+void Aof_writer::push(operation op, std::size_t shard_num)
+{
+    // TODO: this is not safe. race condition present if the aof writter is popping of the queues.
+    //  unsure on best solution yet (lock free, single lock, lock for each queue)
+    m_queues[shard_num].push_back(op);
+}
+
+void Aof_writer::shutdown()
+{
+    m_stop = true;
+}
 
 // Private
-template <std::size_t Producers>
-void Aof_writer<Producers>::drain_queues()
+void Aof_writer::drain_queues()
 {
     for (std::deque<operation> &dq : m_queues)
     {
-        while (!dq.qmpty())
+        while (!dq.empty())
         {
-            m_buffer.push(std::move(dq.front()));
+            m_buffer.push_back(std::move(dq.front()));
             dq.pop_front();
         }
-        dq.clean();
+        dq.clear();
     }
 }
 
-template <std::size_t Producers>
-void Aof_writer<Producers>::write_all()
+void Aof_writer::write_all(std::string_view data)
 {
+    // enforces in  dev that m_dirty() is set to true before calling.
+    assert(m_dirty && "Set m_dirty to true before calling .write_all()");
+
+    while (!data.empty())
+    {
+        ssize_t written = ::write(m_fd.get(), data.data(), data.size());
+        if (written == -1)
+        {
+            if (errno == EINTR)
+                continue;
+            // doesnt havnt a crash yet
+            std::perror("write");
+        }
+        data.remove_prefix(static_cast<std::size_t>(written));
+    }
 }
-template <std::size_t Producers>
-void Aof_writer<Producers>::write_buffer()
+void Aof_writer::write_buffer()
 {
-}
-template <std::size_t Producers>
-void Aof_writer<Producers>::sync(bool force)
-{
+    if (m_buffer.size() != 0)
+    {
+        m_dirty = true;
+    }
+
+    for (operation &op : m_buffer)
+    {
+        m_out = Value_util::to_string(op.first) + ' ' + Value_util::to_string(op.second) + '\n';
+        write_all(m_out);
+    }
 }
 
-template <std::size_t Producers>
-void Aof_writer<Producers>::run()
+void Aof_writer::sync()
 {
+    if (m_dirty)
+    {
+        fdatasync(m_fd.get());
+        m_dirty = false;
+    }
+}
+
+void Aof_writer::run()
+{
+    m_next_fsync = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+
+    while (!m_stop)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        drain_queues();
+        write_buffer();
+        if (std::chrono::steady_clock::now() > m_next_fsync)
+        {
+            sync();
+            m_next_fsync += std::chrono::seconds(1);
+        }
+        m_buffer.clear(); // Leaves capacity unchanged
+    }
+
+    // records the remaining elements when m_stop is set to true. Imo in this scinareo this is cleaner then any predicate I could use.
+    drain_queues();
+    write_buffer();
+    sync();
 }
