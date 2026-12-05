@@ -8,6 +8,7 @@
 #include <limits>     // std::numeric_limits
 #include <mutex>      // std::mutex, std::lock_guard
 #include <unordered_map>
+#include <utility> // std::move
 #include <variant> // std::holds_alternative, std::get
 
 Value_or_null Store::get(const Value &key) const
@@ -15,7 +16,6 @@ Value_or_null Store::get(const Value &key) const
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> const &map = m_maps[shard_num];
-
     std::lock_guard lock{mutex};
 
     auto itr = map.find(key);
@@ -27,26 +27,32 @@ Value_or_null Store::get(const Value &key) const
     return Value_util::value_to_value_or_null(itr->second);
 }
 
-void Store::set(const Value &key, const Value &val)
+void Store::set(Value key, Value val)
 {
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> &map = m_maps[shard_num];
 
     std::lock_guard lock{mutex};
+    // map[key] only copies key when it inserts a new entry, so overwriting an existing key costs no key copy.
+    // The AOF entry then takes key by move.
     map[key] = val;
+    // SOON: value_to_value_or_null takes const Value &, so this copies val a second time. A Value && overload would let val be moved here.
+    m_writer.push({std::move(key), Value_util::value_to_value_or_null(val)}, shard_num);
 }
 
-bool Store::del(const Value &key)
+bool Store::del(Value key)
 {
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> &map = m_maps[shard_num];
-
     std::lock_guard lock{mutex};
 
     // erase returns how many elements it removed, which is 0 or 1 as keys are unique
-    return map.erase(key) == 1;
+    const bool erased{map.erase(key) == 1};
+
+    m_writer.push({std::move(key), Value_or_null{}}, shard_num);
+    return erased;
 }
 
 bool Store::exists(const Value &key) const
@@ -54,8 +60,8 @@ bool Store::exists(const Value &key) const
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> const &map = m_maps[shard_num];
-
     std::lock_guard lock{mutex};
+
     return map.contains(key);
 }
 
@@ -64,8 +70,8 @@ Value_util::Value_type Store::type(const Value &key) const
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> const &map = m_maps[shard_num];
-
     std::lock_guard lock{mutex};
+
     auto itr = map.find(key);
     if (itr == map.end())
     {
@@ -75,15 +81,15 @@ Value_util::Value_type Store::type(const Value &key) const
 }
 
 // No need to aquire lock - It happens in increment_by()
-int64_t Store::incr(const Value &key)
+int64_t Store::incr(Value key)
 {
-    return increment_by(key, 1);
+    return increment_by(std::move(key), 1);
 }
 
 // No need to aquire lock - It happens in increment_by()
-int64_t Store::decr(const Value &key)
+int64_t Store::decr(Value key)
 {
-    return increment_by(key, -1);
+    return increment_by(std::move(key), -1);
 }
 
 // private
@@ -92,12 +98,11 @@ std::size_t Store::get_shard_num(const Value &key) const
     return std::hash<Value>{}(key)&SHARD_MASK;
 }
 
-int64_t Store::increment_by(const Value &key, int64_t delta)
+int64_t Store::increment_by(Value key, int64_t delta)
 {
     std::size_t shard_num = get_shard_num(key);
     std::mutex &mutex = m_mutexs[shard_num];
     std::unordered_map<Value, Value> &map = m_maps[shard_num];
-
     std::lock_guard lock{mutex};
 
     // Emplaces 0 if the key does not exist
@@ -118,5 +123,8 @@ int64_t Store::increment_by(const Value &key, int64_t delta)
 
     const int64_t result{current + delta};
     itr->second = result;
+
+    // Last use of key: the error messages above need it, so it is only moved here
+    m_writer.push({std::move(key), result}, shard_num);
     return result;
 }
