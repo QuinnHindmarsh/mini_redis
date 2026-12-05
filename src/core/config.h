@@ -2,6 +2,11 @@
 #include <cstddef> // std::size_t
 #include <cstdint> // std::uint16_t
 
+// Absolute path of the repo, passed in by the build (-DREPO_ROOT="..." in .vscode/tasks.json).
+#ifndef REPO_ROOT
+#error "REPO_ROOT not defined: build with -DREPO_ROOT=\"/path/to/repo\""
+#endif
+
 // Compile-time settings for the server. Change a value here and rebuild.
 namespace Config
 {
@@ -22,4 +27,8 @@ namespace Config
 
     // Bytes read from a client socket per recv() call.
     inline constexpr std::size_t RECV_BUFFER_SIZE{1024};
+
+    // Append-only file the AOF writer logs every write command to, and replays on startup.
+    // A char array (not string_view) so it is guaranteed null-terminated for ::open.
+    inline constexpr char AOF_PATH[]{REPO_ROOT "/logs/operations.aof"};
 }
