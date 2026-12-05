@@ -1,4 +1,5 @@
 #include "handle_client.h"
+#include "../core/config.h"     // Config::MAX_LINE, Config::RECV_BUFFER_SIZE
 #include "../protocol/lexer.h"  // Lexer::tokenise
 #include "../protocol/parser.h" // Parser::parse
 #include "../store/execute.h"   // Executor::execute
@@ -22,9 +23,6 @@
 
 namespace
 {
-    // Max line size a client can send (in bytes)
-    constexpr int MAX_LINE{1024 * 16};
-
     // send() can write fewer bytes than asked (e.g. when the kernel's outgoing buffer is nearly full).
     // Keeps sending until every byte of message is gone. Returns false if the connection failed.
     bool send_all(const Fd &fd, std::string_view message)
@@ -51,7 +49,7 @@ namespace
 // client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
 void Handle_client::handle_client(Fd client_fd, Store &store)
 {
-    std::array<char, 1024> buffer{};
+    std::array<char, Config::RECV_BUFFER_SIZE> buffer{};
     std::string current_message{};
 
     while (true)
@@ -107,7 +105,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
             {
                 current_message.push_back(c);
 
-                if (current_message.size() > MAX_LINE)
+                if (current_message.size() > Config::MAX_LINE)
                 {
                     // SOMEDAY: perror appends strerror(errno), but nothing set errno here, so it prints an unrelated
                     //       message; std::cerr fits. Also decide whether the client gets an -ERR reply before disconnect.

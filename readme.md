@@ -62,6 +62,7 @@ mini_redis/
 │   └── errors.md - Every error code (LEXER001 etc.) and what it means
 ├── src/
 │   ├── core/
+│   │   ├── config.h - Compile-time settings (port, threads, shards, line limits)
 │   │   └── main.cpp - Handles the logic of starting the server, will later handle safe shutdown. 
 │   ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
 │   │   ├── mock_client.cpp
