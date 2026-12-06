@@ -109,7 +109,7 @@ TEST(ThreadPool, WorkersRunJobsAtTheSameTime)
 
 // SOMEDAY: no test for a job that submits another job. It works while the pool is running, but once the
 //       destructor sets m_stop, submit() silently drops it (see the note in submit). Decide the intended
-//       behaviour, then test it.could
+//       behaviour, then test it.
 
 TEST(ThreadPool, ZeroWorkersThrows)
 {

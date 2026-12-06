@@ -23,6 +23,19 @@
 // Every test shares one server, so each test uses its own keys.
 // The server logs to logs/e2e_tests.aof, not the real log, and that file is emptied at the start of each run.
 
+// SOMEDAY: these tests never read the AOF, and the server can't be shut down cleanly (it's leaked in start_server).
+//       Main improvements:
+//       1. Server::stop(): unblock accept() (e.g. ::shutdown the listening fd) so run() returns and its thread can be joined.
+//       2. Unblock the workers: each one sits in recv() until its client disconnects, so the pool's destructor can't
+//          join while clients are still connected. The server has to close or shut down open client sockets first.
+//       3. A way for Store to call Aof_writer::shutdown(). The overview requires every write to have stopped first,
+//          so the order is: stop accepting -> workers finish -> pool joined -> writer shut down.
+//       4. Replace the new/detach with a fixture (e.g. testing::Environment) that owns the server, pool and store and
+//          tears them down in that order.
+//       5. After shutdown the AOF is complete, so a test can read logs/e2e_tests.aof and check what each command
+//          logged: SET, DEL -> "<key> _", INCR/DECR -> the new value, and a failed INCR logs nothing.
+//       6. The AOF reader can also be tested.
+
 namespace
 {
     constexpr std::uint16_t PORT{23000};
