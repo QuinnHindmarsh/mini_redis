@@ -1,3 +1,4 @@
+#include "../src/core/config.h"     // Config::AOF_PATH
 #include "../src/net/server.h"      // Server
 #include "../src/net/thread_pool.h" // Thread_pool
 #include "../src/store/store.h"     // Store
@@ -11,14 +12,16 @@
 #include <sys/types.h>  // ssize_t
 
 #include <cstddef> // std::size_t
-#include <cstdint> // std::uint16_t
-#include <string>  // std::string, std::to_string, std::string::starts_with
+#include <cstdint>    // std::uint16_t
+#include <filesystem> // std::filesystem::path, std::filesystem::create_directories, std::filesystem::remove
+#include <string>     // std::string, std::to_string, std::string::starts_with
 #include <string_view>
 #include <thread> // std::thread
 #include <vector>
 
 
 // Every test shares one server, so each test uses its own keys.
+// The server logs to logs/e2e_tests.aof, not the real log, and that file is emptied at the start of each run.
 
 namespace
 {
@@ -31,8 +34,13 @@ namespace
         // A function-local static is initialised exactly once, on the first call.
         [[maybe_unused]] static const bool started = []
         {
+            // Next to the real log so it's easy to open and read, but never mixed into it.
+            const std::filesystem::path aof_path{std::filesystem::path{Config::AOF_PATH}.parent_path() / "e2e_tests.aof"};
+            std::filesystem::create_directories(aof_path.parent_path()); // logs/ is gitignored, so a fresh clone has none
+            std::filesystem::remove(aof_path);                           // last run's log; the writer creates a fresh file
+
             // Leaked on purpose: run() loops forever, so this thread can't be joined and these must outlive it.
-            Store *store = new Store{};
+            Store *store = new Store{aof_path};
             Thread_pool *pool = new Thread_pool{WORKER_COUNT};
             Server *server = new Server{PORT, *pool, *store};
             std::thread{[server]
