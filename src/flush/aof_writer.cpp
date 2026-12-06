@@ -1,4 +1,5 @@
 #include "aof_writer.h"
+#include "../types/value.h" // Value_util::to_request_string
 
 #include <fcntl.h>  // open, O_* flags
 #include <unistd.h> // write, fdatasync, close
@@ -105,7 +106,7 @@ void Aof_writer::write_buffer()
 
     for (operation &op : m_buffer)
     {
-        m_out = Value_util::to_string(op.first) + ' ' + Value_util::to_string(op.second) + '\n';
+        m_out = Value_util::to_request_string(op.first) + ' ' + Value_util::to_request_string(op.second) + '\n';
         write_all(m_out);
     }
 }
