@@ -31,6 +31,10 @@ enum class Error_code
 
     // Value
     value_out_of_range,
+    value_malformed,
+
+    // AOF reader
+    aof_reader_malformed_line,
 
     // Server
     server_socket_failed,
@@ -80,6 +84,11 @@ namespace Error_util
 
         case Error_code::value_out_of_range:
             return "VALUE001";
+        case Error_code::value_malformed:
+            return "VALUE002";
+
+        case Error_code::aof_reader_malformed_line:
+            return "AOF001";
 
         case Error_code::server_socket_failed:
             return "SERVER001";
@@ -131,6 +140,11 @@ namespace Error_util
 
         case Error_code::value_out_of_range:
             return "Integer does not fit in a signed 64 bit integer";
+        case Error_code::value_malformed:
+            return "Text is not a value of the form :int or $\"string\"";
+
+        case Error_code::aof_reader_malformed_line:
+            return "AOF line is not of the form <key> <value_or_null>";
 
         case Error_code::server_socket_failed:
             return "Could not create the listening socket";

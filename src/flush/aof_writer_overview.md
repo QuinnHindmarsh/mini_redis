@@ -35,11 +35,13 @@ Writes to the OS's page cache every 10ms, syncs this page cache with the disk ev
 - Read based commands (get, exists, type) don't need to be written. 
 - Only successful commands need to be written.  
 - Set, del, incr and decr are the only ones that need to be handled. 
-    - each of these can be represented as a set.
-    - del :5 = set :5 _ 
-    - incr :5 = set :5 <new value from incr>
-    - decr :5 = set :5 <new value from decr>
-- So each line in the logfile can simply be "<value> <value_or_null>", e.g. `$"a" :5`. Value_util::to_request_string formats each side so the lexer reads it back unchanged
+    - each of these can be logged as the key and its value afterwards (null if it was deleted).
+    - set :5 :1 -> `:5 :1`
+    - incr :5 -> `:5 <new value from incr>`
+    - decr :5 -> `:5 <new value from decr>`
+    - del :5 -> `:5 _`
+- So each line in the logfile can simply be "<key> <value_or_null>", e.g. `$"a" :5`. Value_util::to_request_string formats each side.
+- The reader turns these back into commands: a value becomes SET key value, and `_` becomes DEL key (a command's args can't hold null). See aof_reader_overview.md.
 
 ## Stretch goals 
 - From what I've looked at, each queue being lock free is likely more performant. However I'm yet to look into lock free data structures so I'm unsure how to implement this. It'd be a fun problem, I want to do it, but for now I just want to get this to work.

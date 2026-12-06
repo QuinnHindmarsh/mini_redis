@@ -1,10 +1,15 @@
 #pragma once
-#include <cstdint>     // int64_t
-#include <string>      // std::string, std::to_string
-#include <string_view> // std::string_view
-#include <type_traits> // std::is_same_v, std::decay_t
-#include <utility>     // std::unreachable
-#include <variant>     // std::variant, std::monostate, std::visit
+#include "error.h" // Error, Error_code
+
+#include <charconv>     // std::from_chars
+#include <cstddef>      // std::size_t
+#include <cstdint>      // int64_t
+#include <string>       // std::string, std::to_string
+#include <string_view>  // std::string_view
+#include <system_error> // std::errc
+#include <type_traits>  // std::is_same_v, std::decay_t
+#include <utility>      // std::unreachable
+#include <variant>      // std::variant, std::monostate, std::visit
 
 using Value = std::variant<int64_t, std::string>;
 
@@ -135,6 +140,61 @@ namespace Value_util
     inline std::string to_request_string(const Value_or_null &v)
     {
         return std::visit(to_request_string_lambda, v);
+    }
+
+    // SOMETIME: somewhat repeated code in the lexer - some differences so I cant slot it in 1:1 but there is definitelly a dedupe solution. Dont pay the code in here to much attention. Lexer solution is overall better.
+    //  Inverse of to_request_string for a Value. Raw text in, value out:
+    //    :-5          -> -5
+    //    $"a \"b\""   -> a "b"
+    //  Only accepts what to_request_string produces: strings must be quoted, and only \\ and \" may be escaped.
+    //  Null ("_") is not a Value, so check for it before calling.
+    //  Throws VALUE001 if the integer doesn't fit in int64_t, VALUE002 for anything else malformed.
+    inline Value of_string(std::string_view text)
+    {
+        if (text.starts_with(':'))
+        {
+            const std::string_view digits{text.substr(1)};
+            int64_t n{};
+            const auto [end, ec]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
+            if (ec == std::errc::result_out_of_range)
+            {
+                throw Error{Error_code::value_out_of_range, text};
+            }
+            if (ec != std::errc{} || end != digits.data() + digits.size())
+            {
+                throw Error{Error_code::value_malformed, text};
+            }
+            return n;
+        }
+
+        // Shortest valid string is $"x"
+        if (text.size() < 4 || !text.starts_with("$\"") || !text.ends_with('"'))
+        {
+            throw Error{Error_code::value_malformed, text};
+        }
+
+        const std::string_view body{text.substr(2, text.size() - 3)}; // between the quotes
+        std::string out{};
+        out.reserve(body.size());
+        for (std::size_t i{0}; i < body.size(); ++i)
+        {
+            char c{body[i]};
+            if (c == '"')
+            {
+                throw Error{Error_code::value_malformed, text}; // unescaped quote before the end
+            }
+            if (c == '\\')
+            {
+                ++i;
+                if (i == body.size() || (body[i] != '\\' && body[i] != '"'))
+                {
+                    throw Error{Error_code::value_malformed, text}; // escapes the closing quote, or escapes a normal char
+                }
+                c = body[i];
+            }
+            out.push_back(c);
+        }
+        return out;
     }
 
     inline Value_or_null value_to_value_or_null(const Value &v)
