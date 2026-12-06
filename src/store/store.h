@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/config.h"      // Config::SHARD_COUNT
 #include "../flush/aof_writer.h" // Aof_writer
+#include "../types/command.h"     // Command
 #include "../types/value.h"       // Value, Value_or_null, Value_util::Value_type
 
 #include <array>         // std::array
@@ -9,6 +10,7 @@
 #include <filesystem>    // std::filesystem::path
 #include <mutex>         // std::mutex
 #include <unordered_map> // someday: replace with my own open_map
+#include <vector>
 
 // Parameters the store keeps a copy of (in the map or the AOF queue) are taken by value and moved at their last use.
 class Store
@@ -31,6 +33,11 @@ public:
     // A missing key counts as 0. Throws if the value is not numeric or the result would overflow.
     int64_t incr(Value key); // returns the new value
     int64_t decr(Value key);
+
+    // Replays commands from Aof_reader::to_commands into the maps WITHOUT logging them to the AOF,
+    // so restarting doesn't append a second copy of the log to itself.
+    // Only SET and DEL are accepted (the only commands the reader produces); anything else throws std::invalid_argument.
+    void restore(const std::vector<Command> &commands);
 
 private:
     // SHARD_COUNT is set in config.h. It is constexpr, so it can be used as a std::array size.

@@ -1,6 +1,8 @@
 #include "store.h"
 #include "../flush/aof_writer.h" // Aof_writer::push
+#include "../types/command.h"    // Command
 #include "../types/error.h"      // Error, Error_code
+#include "../types/keyword.h"    // Keyword
 #include "../types/value.h"      // Value, Value_or_null, Value_util::Value_type, Value_util::to_string, Value_util::to_value_type, Value_util::value_to_value_or_null
 
 #include <array>
@@ -10,9 +12,11 @@
 #include <functional> // std::hash
 #include <limits>     // std::numeric_limits
 #include <mutex>      // std::mutex, std::lock_guard
+#include <stdexcept>  // std::invalid_argument
 #include <unordered_map>
 #include <utility> // std::move
 #include <variant> // std::holds_alternative, std::get
+#include <vector>
 
 Store::Store(const std::filesystem::path &aof_path)
     : m_writer{aof_path}
@@ -44,7 +48,7 @@ void Store::set(Value key, Value val)
     // map[key] only copies key when it inserts a new entry, so overwriting an existing key costs no key copy.
     // The AOF entry then takes key by move.
     map[key] = val;
-    // SOON: value_to_value_or_null takes const Value &, so this copies val a second time. A Value && overload would let val be moved here.
+    // SOMEDAY value_to_value_or_null takes const Value &, so this copies val a second time. A Value && overload would let val be moved here.
     m_writer.push({std::move(key), Value_util::value_to_value_or_null(val)}, shard_num);
 }
 
@@ -97,6 +101,32 @@ int64_t Store::incr(Value key)
 int64_t Store::decr(Value key)
 {
     return increment_by(std::move(key), -1);
+}
+
+void Store::restore(const std::vector<Command> &commands)
+{
+    for (const Command &cmd : commands)
+    {
+        const Value &key{cmd.args.at(0)};
+        std::size_t shard_num = get_shard_num(key);
+        std::unordered_map<Value, Value> &map = m_maps[shard_num];
+
+        std::lock_guard lock{m_mutexes[shard_num]};
+
+        // No m_writer.push here: these ops are already in the AOF.
+        if (cmd.keyword == Keyword::set)
+        {
+            map[key] = cmd.args.at(1);
+        }
+        else if (cmd.keyword == Keyword::del)
+        {
+            map.erase(key);
+        }
+        else
+        {
+            throw std::invalid_argument{"Store::restore: only SET and DEL can be restored"};
+        }
+    }
 }
 
 // private
