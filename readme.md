@@ -53,13 +53,12 @@
 - [X] AOF reader tests - 6/12
 
 ### Misc/cleanups
-- [ ] Handle exit. add server.stop, ensure evrything deconstrutcts properly 
+- [x] add server.stop - 6/12
+- [ ] ensure everything destructs properly (main doesn't call stop() yet)
 - [ ] fix e2e tests as these leak currently
 - [ ] Ensure everything that needs tests has tests
-- [ ] handle errors correctly in aof reader/writer.
-- [ ] check for any other areas that need to throw errors that arnt currently
-- [ ] gracefully handle errors instead of simply crashing
 - [ ] ensure all docs are up to date (file tree)
+- [ ] client to benchmark performance test
 
 ## Code structure 
 ```
@@ -89,7 +88,7 @@ mini_redis/
 │   ├── net/ - Directly dealing with the client
 │   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply. Contains some private helpers 
 │   │   ├── handle_client.h
-│   │   ├── server.cpp - Sets up the listening socket and accepts clients
+│   │   ├── server.cpp - Sets up the listening socket, accepts clients, and disconnects them all on stop()
 │   │   ├── server.h
 │   │   ├── thread_pool.cpp - Worker threads that take jobs from a queue, each client is managed by 1 thread
 │   │   └── thread_pool.h
@@ -146,6 +145,10 @@ mini_redis/
 - Listens to clients through sockets.
 - Accepts connections from clients, reads requests, sends back replies.
 - When a client connects, the connection is sent to the thread pool as a job.
+
+#### Shutdown (Server::stop)
+- `stop()` is called from another thread and makes `run()` return.
+- Wakes any sleeping accept() and shutsdown all threads.
 
 ### 2. Thread pool
 - Pool of worker threads which take jobs from a queue. Fixed size, set by Config::THREAD_COUNT (currently 16).
