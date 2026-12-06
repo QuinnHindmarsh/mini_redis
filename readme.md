@@ -56,10 +56,8 @@
 - [ ] Handle exit. add server.stop, ensure evrything deconstrutcts properly 
 - [ ] fix e2e tests as these leak currently
 - [ ] Ensure everything that needs tests has tests
-- [ ] handle errors correctly in aof reader/writer.
-- [ ] check for any other areas that need to throw errors that arnt currently
-- [ ] gracefully handle errors instead of simply crashing
 - [ ] ensure all docs are up to date (file tree)
+- [ ] client to benchmark preformance steps
 
 ## Code structure 
 ```
