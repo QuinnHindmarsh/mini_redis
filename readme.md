@@ -57,7 +57,7 @@
 - [ ] fix e2e tests as these leak currently
 - [ ] Ensure everything that needs tests has tests
 - [ ] ensure all docs are up to date (file tree)
-- [ ] client to benchmark preformance steps
+- [ ] client to benchmark preformance test
 
 ## Code structure 
 ```
