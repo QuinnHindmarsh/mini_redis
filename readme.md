@@ -44,7 +44,7 @@
     - [x] High level structure
     - [x] What to log/format to log. 
     - [x] Flush policy 
-- [x] Design AOF writers interface (writing only) - 5/12
+- [x] Design AOF writer's interface (writing only) - 5/12
 - [x] Integrate interface to store - 5/12 
 - [x] Implement AOF writer (writing only)  - 6/12
 - [x] Test AOF writer - 6/12
@@ -67,7 +67,7 @@ mini_redis/
 ├── src/
 │   ├── core/
 │   │   ├── config.h - Compile-time settings (port, threads, shards, line limits)
-│   │   └── main.cpp - Handles the logic of starting the server, will later handle safe shutdown. 
+│   │   └── main.cpp - Starts the server and reports startup errors. Will later handle safe shutdown (via Server::stop()).
 │   ├── flush/ - Persisting writes to disk
 │   │   ├── aof_reader.cpp
 │   │   ├── aof_reader.h
@@ -81,7 +81,7 @@ mini_redis/
 │   ├── net/ - Directly dealing with the client
 │   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply. Contains some private helpers 
 │   │   ├── handle_client.h
-│   │   ├── server.cpp - Sets up the listening socket and accepts clients
+│   │   ├── server.cpp - Sets up the listening socket, accepts clients, and stop() disconnects them all for a clean shutdown
 │   │   ├── server.h
 │   │   ├── thread_pool.cpp - Worker threads that take jobs from a queue, each client is managed by 1 thread
 │   │   └── thread_pool.h
@@ -103,16 +103,19 @@ mini_redis/
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
-    ├── aof_writer_test.cpp 
-    |── error_test.cpp
+    ├── aof_reader_test.cpp
+    ├── aof_round_trip_test.cpp - Store A -> AOF writer -> AOF reader -> store B, then compares
+    ├── aof_writer_test.cpp
+    ├── error_test.cpp
     ├── execute_test.cpp
     ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
     ├── fd_test.cpp
     ├── lexer_test.cpp
     ├── parser_test.cpp
     ├── pipeline_test.cpp - Lexer -> parser -> executor end to end, without sockets
-    ├── server_e2e_test.cpp - Real server on port 23000 with real client sockets: framing, multiple clients, shared keys
+    ├── server_e2e_test.cpp - Real server (on a free port the OS picks) with real client sockets: framing, multiple clients, shared keys, line limit, clean shutdown
     ├── store_test.cpp
+    ├── temp_aof.h - Temp_aof: a per-test AOF file in the temp directory, so tests never write to logs/operations.aof
     ├── thread_pool_test.cpp
     └── value_test.cpp
 ```
@@ -124,7 +127,7 @@ mini_redis/
 - Requests are newline-terminated: one command per line. A raw '\n' always ends a command, even inside quotes.
     - The server strips the '\n' before lexing, so the lexer and parser never see one.
     - Replies are also one per line, ending in '\n'.
-- Max request line is 16 KiB. A longer line with no '\n' gets -ERR and the connection is closed.
+- Max request line is 16 KiB. A longer line with no '\n' gets -ERR (CLIENT001) and the connection is closed.
 - If a client disconnects partway through a line (bytes with no '\n' yet), those bytes are dropped and never run.
 
 ## Planned parts
@@ -138,6 +141,7 @@ mini_redis/
 - Listens to clients through sockets.
 - Accepts connections from clients, reads requests, sends back replies.
 - When a client connects, the connection is sent to the thread pool as a job.
+- stop() stops accepting and disconnects every client (including ones still waiting in the pool's queue). run() then returns once every client job has finished, so the server, pool and store can be destroyed in that order.
 
 ### 2. Thread pool
 - Pool of worker threads which take jobs from a queue. Fixed size, set by Config::THREAD_COUNT (currently 16).
@@ -241,7 +245,7 @@ get("$a", ":abc") // -ERR
 - e.g. GET $abc = get $abc
 - GET $ABC != GET $abc
 
-### Multi word strings (i.e. quoted strings)
+### Multi-word strings (i.e. quoted strings)
 - For a value to be a multi-word string, quotes must be used.
 - Any string where the first character after the first $ is a quote is considered a quoted string.
 - e.g. `SET $"key name" value`
@@ -249,11 +253,11 @@ get("$a", ":abc") // -ERR
 
 #### Escape chars
 - Can only be used inside quoted strings.
-- \" is a quote and \\ is a slash.
+- \" is a quote and \\ is a backslash.
     - This allows you to use quote literals inside strings. 
     - $"\"Hello World\" - Me" becomes "Hello World" - Me 
 - \n is not supported currently. This ends the command even inside quotes.
-- Any other char following a slash just becomes its literal, e.g. "\a" becomes "a"
+- Any other char following a backslash just becomes its literal, e.g. "\a" becomes "a"
 - Outside of a quoted string every char/digit is treated as the char literal
 
 ### Empty inputs
@@ -287,7 +291,7 @@ get("$a", ":abc") // -ERR
     - $$a -> $a
     - $:a -> :a
 - The Lexer throws an error on numeric overflow/underflow (VALUE001). 
-- 64 bit signed integers are used -9223372036854775808 -> 9223372036854775807
+- 64-bit signed integers are used -9223372036854775808 -> 9223372036854775807
 - Integers are of the form of (+|-)?[0-9]+. Leading zeros are dropped
     - Valid: 
         - +511, -521, 5333
@@ -309,7 +313,7 @@ get("$a", ":abc") // -ERR
     - :10a, :9223372036854775808, :++4
     - overflow is a Value error (VALUE001), still detected by the lexer
 - Empty value -> lexer error
-    - :,$, $""
+    - :, $, $""
 - No tokens in input -> parser error
     - entirety of input is whitespace 
 - Incorrectly spelt keywords -> Lexer error
@@ -328,11 +332,11 @@ get("$a", ":abc") // -ERR
 
 ## Stretch goals
 - Develop and use my own lock-free job queue.
-- Lock free map. Or:
+- Lock-free map. Or:
     - semaphores to allow as many readers at once
     - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
     - Consistent/circular hashing to dynamically adjust the number of shards.
-- I like the idea of doing a lock free queue, then those for the map. As then I get to implement lock free data structures + circular hashing.
+- I like the idea of doing a lock-free queue, then those for the map. As then I get to implement lock-free data structures + circular hashing.
 
-- Pipe operator (pipe get into set etc)
+- Pipe operator (pipe get into set, etc.)
 - Full logging
