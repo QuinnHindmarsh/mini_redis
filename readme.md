@@ -37,7 +37,7 @@
 - [X] Implement thread_pool - 2/12
 - [X] Integrate thread_pool - works with single thread - 2/12
 - [X] Fragment map so multiple threads can access the map simultaneously - 5/12
-- [x] Check it supports multiple clients simultaniously - 2/12
+- [x] Check it supports multiple clients simultaneously - 2/12
 
 ### AOF writer
 - [x] Make design decisions/write docs. - 5/12
@@ -60,15 +60,24 @@ mini_redis/
 ├── docs/
 │   ├── dev_notes.md - How to work in this codebase, e.g. the steps for adding a keyword
 │   └── errors.md - Every error code (LEXER001 etc.) and what it means
+├── logs/ - Gitignored, created at runtime
+│   ├── e2e_tests.aof - AOF written by server_e2e_test.cpp, emptied at the start of each run
+│   └── operations.aof - The real AOF the server appends every write to
 ├── src/
 │   ├── core/
 │   │   ├── config.h - Compile-time settings (port, threads, shards, line limits)
 │   │   └── main.cpp - Handles the logic of starting the server, will later handle safe shutdown. 
+│   ├── flush/ - Persisting writes to disk
+│   │   ├── aof_reader.cpp
+│   │   ├── aof_reader.h
+│   │   ├── aof_reader_overview.md
+│   │   ├── aof_writer.cpp - Background thread that drains the per-shard queues into logs/operations.aof
+│   │   ├── aof_writer.h
+│   │   └── aof_writer_overview.md - AOF writer design: queues, flush policy, durability, log format
 │   ├── learning-sockets/ - Made for learning purposes. May reuse part of the client for benchmarking later.
 │   │   ├── mock_client.cpp
 │   │   └── mock_server.cpp
 │   ├── net/ - Directly dealing with the client
-│   │   ├── fd.h - Fd: owns a file descriptor and closes it when destroyed (RAII)
 │   │   ├── handle_client.cpp - Per-client loop: reads lines, runs each one, sends the reply. Contains some private helpers 
 │   │   ├── handle_client.h
 │   │   ├── server.cpp - Sets up the listening socket and accepts clients
@@ -78,21 +87,23 @@ mini_redis/
 │   ├── protocol/ - Structure/syntax of the commands
 │   │   ├── lexer.cpp - Converts the CLI input to a list of tokens.
 │   │   ├── lexer.h
-│   │   ├── parser.cpp - Parser the list of tokens, ensures it follows the (basic) grammer rules (exactly 1 keyword, argument command matches keyword). Returns a valid command. 
+│   │   ├── parser.cpp - Parses the list of tokens, ensures it follows the (basic) grammar rules (exactly 1 keyword, argument count matches keyword). Returns a valid command. 
 │   │   └── parser.h
 │   ├── store/ - Responsible for the main in-memory storage
-│   │   ├── execute.cpp - Takes in a command/store, runs the commmand and formats the output
+│   │   ├── execute.cpp - Takes in a command/store, runs the command and formats the output
 │   │   ├── execute.h
 │   │   ├── store.cpp - Sharded hashmap that contains the actual key/value pairs.
 │   │   └── store.h
 │   └── types/ - Custom types used throughout the project.
 │       ├── command.h 
 │       ├── error.h - Error (the one exception type) and Error_code
+│       ├── fd.h - Fd: owns a file descriptor and closes it when destroyed (RAII)
 │       ├── keyword.h
 │       ├── token.h
 │       └── value.h
 └── tests/ - GoogleTest unit tests, built with all of src/ except core/main.cpp
-    ├── error_test.cpp
+    ├── aof_writer_test.cpp 
+    |── error_test.cpp
     ├── execute_test.cpp
     ├── expect_error.h - EXPECT_ERROR(statement, code): checks the exact error code
     ├── fd_test.cpp
@@ -128,9 +139,9 @@ mini_redis/
 - When a client connects, the connection is sent to the thread pool as a job.
 
 ### 2. Thread pool
-- Pool of worker threads which take jobs from a queue. Initially a fixed size of 12.
+- Pool of worker threads which take jobs from a queue. Fixed size, set by Config::THREAD_COUNT (currently 16).
 - One job = one client connection. The worker reads a request, executes it and replies, in a loop, until the client disconnects. This keeps each client's replies in order.
-- Limitation: at most 12 clients can be served at once; further connections wait in the queue.
+- Limitation: at most THREAD_COUNT clients can be served at once; further connections wait in the queue.
 - While there are jobs in the queue, workers are woken when possible. Each worker will live for the whole duration of the job.
 - Once a job is completed, it will take a new job from the queue if one exists, else it will sleep.
 - Single producer, multiple consumers (SPMC) pattern.
@@ -320,7 +331,7 @@ get("$a", ":abc") // -ERR
     - semaphores to allow as many readers at once
     - Integrate my own hashmap (github.com/QuinnHindmarsh/custom_data_structures/tree/main/hashmap/open_map)
     - Consistent/circular hashing to dynamically adjust the number of shards.
-- I like the idea of doing a lock free queue, then those for the map. As then I get to implement lock free datastructures + circular hashing.
+- I like the idea of doing a lock free queue, then those for the map. As then I get to implement lock free data structures + circular hashing.
 
 - Pipe operator (pipe get into set etc)
 - Full logging

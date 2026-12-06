@@ -13,7 +13,7 @@
 - next_fsync: steady_clock time point, set to now() + 1s before the loop
 - dirty: plain bool, true if data was written since the last fsync
 
-Writes to the OS's page cache every 10ms, syncs this page cache with memory every 1s. If this crashes, the OS will sync this for us.
+Writes to the OS's page cache every 10ms, syncs this page cache with the disk every 1s. If this crashes, the OS will sync this for us.
 
 ## Structure (store's perspective)
 - Each shard has its own queue
@@ -32,14 +32,14 @@ Writes to the OS's page cache every 10ms, syncs this page cache with memory ever
 - Writer exits the loop, drains all 32 queues one final time, write(), fsync, closes the file
 
 ## Logging structure
-- Read based commands (get, type, exists, type) dont need to be written. 
-- Only succesful commands need to be writen.  
+- Read based commands (get, exists, type) don't need to be written. 
+- Only successful commands need to be written.  
 - Set, del, incr and decr are the only ones that need to be handled. 
     - each of these can be represented as a set.
     - del :5 = set :5 _ 
     - incr :5 = set :5 <new value from incr>
     - decr :5 = set :5 <new value from decr>
-- So each line in the logfile can simply be "<value>, <value_or_null>. There already exists Value_util::to_string we can use for this
+- So each line in the logfile can simply be "<value> <value_or_null>", e.g. `$"a" :5`. Value_util::to_request_string formats each side so the lexer reads it back unchanged
 
-## Strech goals 
-- From what I've looked at, each queue being lock free is likely more preformant. However I'm yet to look into lock free data structures so I'm unsure how to implement this. It'd be a fun problem, I want to do it, but for now I just want to get this to work.
+## Stretch goals 
+- From what I've looked at, each queue being lock free is likely more performant. However I'm yet to look into lock free data structures so I'm unsure how to implement this. It'd be a fun problem, I want to do it, but for now I just want to get this to work.
