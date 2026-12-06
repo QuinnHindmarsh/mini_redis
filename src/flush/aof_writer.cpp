@@ -1,4 +1,5 @@
 #include "aof_writer.h"
+#include "../types/error.h" // Error, Error_code
 #include "../types/fd.h"    // Fd
 #include "../types/value.h" // Value_util::to_request_string
 
@@ -17,7 +18,7 @@
 #include <mutex>      // std::lock_guard
 #include <string>
 #include <string_view>
-#include <system_error> // std::error_code
+#include <system_error> // std::error_code, std::generic_category
 #include <thread>       // std::thread, std::this_thread::sleep_for
 #include <utility>      // std::move
 #include <vector>
@@ -94,9 +95,8 @@ void Aof_writer::write_all(std::string_view data)
         {
             if (errno == EINTR)
                 continue;
-            // TODO: on any error other than EINTR this falls through to remove_prefix(size_t(-1)), which is UB
-            //       (e.g. disk full, or open() failed so m_fd is -1). Return or break here until error handling is decided.
-            std::perror("write");
+            // Any other error (e.g. disk full, or open() failed so m_fd is -1) is fatal for now.
+            throw Error{Error_code::aof_writer_write_failed, std::generic_category().message(errno)};
         }
         data.remove_prefix(static_cast<std::size_t>(written));
     }
@@ -120,7 +120,10 @@ void Aof_writer::sync()
 {
     if (m_dirty)
     {
-        fdatasync(m_fd.get());
+        if (fdatasync(m_fd.get()) == -1)
+        {
+            throw Error{Error_code::aof_writer_sync_failed, std::generic_category().message(errno)};
+        }
         m_dirty = false;
     }
 }
