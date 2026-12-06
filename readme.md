@@ -47,10 +47,10 @@
 - [x] Design AOF writers interface (writing only) - 5/12
 - [x] Integrate interface to store - 5/12 
 - [x] Implement AOF writer (writing only)  - 6/12
-- [ ] decide how to restore on startup
+- [x] test AOF writer - 6/12
+- [x] decide how to restore on startup - 6/12
 - [ ] implement restore on startup
-- [ ] Tests 
-
+- [ ] test aof reader
 
 ## Code structure 
 ```
