@@ -7,13 +7,16 @@
 
 #include <arpa/inet.h>  // htons, htonl
 #include <netinet/in.h> // sockaddr_in, INADDR_ANY
-#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, sockaddr, AF_INET, SOCK_STREAM, SOL_SOCKET, SO_REUSEADDR, SOMAXCONN
+#include <sys/socket.h> // socket, setsockopt, bind, listen, accept, shutdown, sockaddr, AF_INET, SOCK_STREAM, SOL_SOCKET, SO_REUSEADDR, SOMAXCONN, SHUT_RDWR
 
-#include <cerrno>       // errno
-#include <cstdint>      // uint16_t
-#include <cstdio>       // std::perror
-#include <system_error> // std::generic_category
-#include <utility>      // std::move
+#include <cerrno>             // errno
+#include <condition_variable> // std::condition_variable::wait, notify_all
+#include <cstdint>            // uint16_t
+#include <cstdio>             // std::perror
+#include <mutex>              // std::lock_guard, std::unique_lock
+#include <system_error>       // std::generic_category
+#include <unordered_set>
+#include <utility> // std::move
 
 namespace
 {
@@ -39,17 +42,56 @@ void Server::run()
 {
     while (true)
     {
-        // accept() blocks until a client connects.
+        // accept() blocks until a client connects, or until stop() shuts the listening socket down.
         Fd client{accept(m_listen_fd.get(), nullptr, nullptr)}; // nullptr, nullptr. accept anyone
+
+        { // lock scope
+            std::lock_guard lock{m_clients_mutex};
+
+            if (m_stop)
+            {
+                break; // a client accepted at the same moment is closed by ~Fd as the loop exits
+            }
+
+            // Added before submit, so stop() also disconnects clients still waiting in the pool's queue
+            if (client.is_valid())
+            {
+                m_client_fds.insert(client.get());
+            }
+        }
 
         if (!client.is_valid())
         {
             std::perror("accept");
             continue;
         }
+
         m_pool.submit(
             [this, fd = std::move(client)]() mutable -> void
-            { Handle_client::handle_client(std::move(fd), m_store); });
+            {
+                Handle_client::handle_client(fd, m_store);
+                remove_client(fd.get()); 
+                fd.reset();              });
+    }
+
+    // Every client job uses this Server (m_store, remove_client), so wait until all of them, queued ones included,
+    // have finished. After this no job touches the Server, so the caller may destroy it once run() returns.
+    std::unique_lock lock{m_clients_mutex};
+    m_clients_cv.wait(lock, [this]
+                      { return m_client_fds.empty(); });
+}
+
+void Server::stop() noexcept
+{
+    std::lock_guard lock{m_clients_mutex};
+    m_stop = true; 
+
+    // Wakes it from the sleep induced by accept()
+    shutdown(m_listen_fd.get(), SHUT_RDWR);
+
+    for (const int fd : m_client_fds)
+    {
+        shutdown(fd, SHUT_RDWR);
     }
 }
 
@@ -92,5 +134,16 @@ void Server::initialise_listener(uint16_t port)
     if (listen(m_listen_fd.get(), SOMAXCONN) == -1)
     {
         throw_error(Error_code::server_listen_failed);
+    }
+}
+
+void Server::remove_client(int fd)
+{
+    std::lock_guard lock{m_clients_mutex};
+    m_client_fds.erase(fd);
+
+    if (m_client_fds.empty())
+    {
+        m_clients_cv.notify_all();
     }
 }
