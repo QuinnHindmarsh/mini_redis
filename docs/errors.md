@@ -46,11 +46,20 @@ Thrown by `Store::incr`/`Store::decr`. The detail is the key, and the stored val
 
 ## Value
 
-Value errors are about the value itself, so any stage can throw them: today `src/protocol/lexer.cpp` for integer literals and `src/store/store.cpp` for INCR/DECR. The detail is the offending token (lexer) or the key (INCR/DECR).
+Value errors are about the value itself, so any stage can throw them: today `src/protocol/lexer.cpp` for integer literals, `src/store/store.cpp` for INCR/DECR, and `Value_util::of_string` (`src/types/value.h`) for values read back from the AOF. The detail is the offending token (lexer, of_string) or the key (INCR/DECR).
 
 | Code | Enum | Reason | Example input |
 |------|------|--------|---------------|
 | VALUE001 | `value_out_of_range` | Integer does not fit in a signed 64 bit integer | `:9223372036854775808`, `:-9223372036854775809`, `SET $a :9223372036854775807` then `INCR $a`, `SET $a :-9223372036854775808` then `DECR $a` |
+| VALUE002 | `value_malformed` | Text is not a value of the form :int or $"string" | `of_string` only: `$abc` (unquoted), `$""`, `$"a"b"`, `$"\n"`, `:`, `:+1`, `_` |
+
+## AOF reader (`src/flush/aof_reader.cpp`)
+
+Thrown by `Aof_reader::to_commands` on startup, never sent to a client. The detail is `<path>:<line number>`, then the original error's text if one caused it (e.g. a VALUE002).
+
+| Code | Enum | Reason | Example line |
+|------|------|--------|--------------|
+| AOF001 | `aof_reader_malformed_line` | AOF line is not of the form <key> <value_or_null> | (empty line), `$"a"`, `$"a":1`, `$"a" $b`, a last line cut off mid write |
 
 ## Server (`src/net/server.cpp`)
 
