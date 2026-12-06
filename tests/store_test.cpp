@@ -2,6 +2,7 @@
 #include "../src/types/error.h" // Error_code
 #include "../src/types/value.h" // Value, Value_or_null, Value_util::Value_type
 #include "expect_error.h"       // EXPECT_ERROR
+#include "temp_aof.h"           // Temp_aof
 
 #include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE, EXPECT_FALSE
 
@@ -14,14 +15,16 @@
 // a missing key gives null (monostate), which the executor turns into the "_" reply
 TEST(Store, GetMissingKeyReturnsNull)
 {
-    const Store store{};
+    const Temp_aof aof{};
+    const Store store{aof.path()};
 
     EXPECT_EQ(store.get(Value{"abc"}), Value_or_null{std::monostate{}});
 }
 
 TEST(Store, SetThenGetIntValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(store.get(Value{"a"}), Value_or_null{5});
@@ -29,7 +32,8 @@ TEST(Store, SetThenGetIntValue)
 
 TEST(Store, SetThenGetStringValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"hello"});
 
     EXPECT_EQ(store.get(Value{"a"}), Value_or_null{"hello"});
@@ -38,7 +42,8 @@ TEST(Store, SetThenGetStringValue)
 // README: type is not looked at when overwriting; a string value can be replaced with an int
 TEST(Store, SetOverwritesAndCanChangeType)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"abc"});
     store.set(Value{1}, Value{1});
 
@@ -48,7 +53,8 @@ TEST(Store, SetOverwritesAndCanChangeType)
 // README design decision: keys are typed, so :1 and $1 are different keys
 TEST(Store, IntKeyNotFoundByStringKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"int key"});
 
     EXPECT_EQ(store.get(Value{"1"}), Value_or_null{std::monostate{}});
@@ -57,7 +63,8 @@ TEST(Store, IntKeyNotFoundByStringKey)
 // setting $1 must not overwrite :1
 TEST(Store, StringKeyDoesNotOverwriteIntKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"int key"});
     store.set(Value{"1"}, Value{"string key"});
 
@@ -66,7 +73,8 @@ TEST(Store, StringKeyDoesNotOverwriteIntKey)
 
 TEST(Store, DelExistingKeyReturnsTrueAndRemovesIt)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
 
     EXPECT_TRUE(store.del(Value{"a"}));
@@ -75,7 +83,8 @@ TEST(Store, DelExistingKeyReturnsTrueAndRemovesIt)
 
 TEST(Store, DelMissingKeyReturnsFalse)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_FALSE(store.del(Value{"a"}));
 }
@@ -83,7 +92,8 @@ TEST(Store, DelMissingKeyReturnsFalse)
 // deleting $1 must not remove :1
 TEST(Store, DelStringKeyLeavesIntKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"int key"});
     store.set(Value{"1"}, Value{"string key"});
 
@@ -93,7 +103,8 @@ TEST(Store, DelStringKeyLeavesIntKey)
 
 TEST(Store, ExistsAfterSet)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
 
     EXPECT_TRUE(store.exists(Value{"a"}));
@@ -101,14 +112,16 @@ TEST(Store, ExistsAfterSet)
 
 TEST(Store, ExistsMissingKey)
 {
-    const Store store{};
+    const Temp_aof aof{};
+    const Store store{aof.path()};
 
     EXPECT_FALSE(store.exists(Value{"a"}));
 }
 
 TEST(Store, ExistsAfterDel)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
     store.del(Value{"a"});
 
@@ -117,7 +130,8 @@ TEST(Store, ExistsAfterDel)
 
 TEST(Store, ExistsIntKeyNotFoundByStringKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"int key"});
 
     EXPECT_FALSE(store.exists(Value{"1"}));
@@ -125,14 +139,16 @@ TEST(Store, ExistsIntKeyNotFoundByStringKey)
 
 TEST(Store, TypeMissingKeyIsNone)
 {
-    const Store store{};
+    const Temp_aof aof{};
+    const Store store{aof.path()};
 
     EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::none);
 }
 
 TEST(Store, TypeIntValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::int64);
@@ -141,7 +157,8 @@ TEST(Store, TypeIntValue)
 // "5" is still a string; TYPE reports the stored type, not whether the text looks numeric
 TEST(Store, TypeNumericLookingStringIsString)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"5"});
 
     EXPECT_EQ(store.type(Value{"a"}), Value_util::Value_type::string);
@@ -150,7 +167,8 @@ TEST(Store, TypeNumericLookingStringIsString)
 // TYPE is about the value, so it follows an overwrite that changes the value's type
 TEST(Store, TypeFollowsOverwrite)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"abc"});
     store.set(Value{"a"}, Value{1});
 
@@ -159,7 +177,8 @@ TEST(Store, TypeFollowsOverwrite)
 
 TEST(Store, TypeAfterDelIsNone)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
     store.del(Value{"a"});
 
@@ -169,7 +188,8 @@ TEST(Store, TypeAfterDelIsNone)
 // keys are typed, so $1 misses :1; and TYPE reports the stored value's type, not the key's ($ vs :)
 TEST(Store, TypeIntKeyNotFoundByStringKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{1}, Value{"int key"});
 
     EXPECT_EQ(store.type(Value{1}), Value_util::Value_type::string);
@@ -179,7 +199,8 @@ TEST(Store, TypeIntKeyNotFoundByStringKey)
 // a missing key counts as 0, so INCR creates it with 1
 TEST(Store, IncrMissingKeyCreatesOne)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(store.incr(Value{"a"}), 1);
     EXPECT_EQ(store.get(Value{"a"}), Value_or_null{int64_t{1}});
@@ -187,7 +208,8 @@ TEST(Store, IncrMissingKeyCreatesOne)
 
 TEST(Store, IncrExistingIntStoresNewValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(store.incr(Value{"a"}), 6);
@@ -197,7 +219,8 @@ TEST(Store, IncrExistingIntStoresNewValue)
 // values are typed: $5 is a string, not a number
 TEST(Store, IncrStringValueThrowsAndLeavesValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"5"});
 
     EXPECT_ERROR(store.incr(Value{"a"}), Error_code::store_value_not_integer);
@@ -206,7 +229,8 @@ TEST(Store, IncrStringValueThrowsAndLeavesValue)
 
 TEST(Store, IncrMaxThrowsAndLeavesValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{std::numeric_limits<int64_t>::max()});
 
     EXPECT_ERROR(store.incr(Value{"a"}), Error_code::value_out_of_range);
@@ -216,7 +240,8 @@ TEST(Store, IncrMaxThrowsAndLeavesValue)
 // incrementing :1 must not create or change $1
 TEST(Store, IncrIntKeyLeavesStringKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"1"}, Value{10});
 
     EXPECT_EQ(store.incr(Value{1}), 1);
@@ -226,7 +251,8 @@ TEST(Store, IncrIntKeyLeavesStringKey)
 // a missing key counts as 0, so DECR creates it with -1
 TEST(Store, DecrMissingKeyCreatesMinusOne)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(store.decr(Value{"a"}), -1);
     EXPECT_EQ(store.get(Value{"a"}), Value_or_null{int64_t{-1}});
@@ -234,7 +260,8 @@ TEST(Store, DecrMissingKeyCreatesMinusOne)
 
 TEST(Store, DecrExistingIntStoresNewValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(store.decr(Value{"a"}), 4);
@@ -243,7 +270,8 @@ TEST(Store, DecrExistingIntStoresNewValue)
 
 TEST(Store, DecrStringValueThrowsAndLeavesValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"5"});
 
     EXPECT_ERROR(store.decr(Value{"a"}), Error_code::store_value_not_integer);
@@ -252,7 +280,8 @@ TEST(Store, DecrStringValueThrowsAndLeavesValue)
 
 TEST(Store, DecrMinThrowsAndLeavesValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{std::numeric_limits<int64_t>::min()});
 
     EXPECT_ERROR(store.decr(Value{"a"}), Error_code::value_out_of_range);

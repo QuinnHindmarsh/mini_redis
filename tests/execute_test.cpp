@@ -5,6 +5,7 @@
 #include "../src/types/keyword.h" // Keyword
 #include "../src/types/value.h"   // Value, Value_or_null
 #include "expect_error.h"         // EXPECT_ERROR
+#include "temp_aof.h"             // Temp_aof
 
 #include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_FALSE
 
@@ -15,7 +16,8 @@
 
 TEST(ExecutorPing, RepliesPong)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     const Command cmd{Keyword::ping, {}};
 
     EXPECT_EQ(Executor::execute(cmd, store), "+PONG");
@@ -25,7 +27,8 @@ TEST(ExecutorPing, RepliesPong)
 
 TEST(ExecutorSet, RepliesOk)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     const Command cmd{Keyword::set, {Value{"a"}, Value{1}}};
 
     EXPECT_EQ(Executor::execute(cmd, store), "+OK");
@@ -34,7 +37,8 @@ TEST(ExecutorSet, RepliesOk)
 // SET $value $key: if the executor swapped args[0] and args[1], $key would be the key instead
 TEST(ExecutorSet, UsesArgsInOrder)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     const Command cmd{Keyword::set, {Value{"value"}, Value{"key"}}};
     Executor::execute(cmd, store);
 
@@ -45,7 +49,8 @@ TEST(ExecutorSet, UsesArgsInOrder)
 
 TEST(ExecutorGet, IntValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), ":5");
@@ -53,7 +58,8 @@ TEST(ExecutorGet, IntValue)
 
 TEST(ExecutorGet, NegativeIntValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{-5});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), ":-5");
@@ -61,7 +67,8 @@ TEST(ExecutorGet, NegativeIntValue)
 
 TEST(ExecutorGet, StringValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"hello"});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), "$hello");
@@ -69,7 +76,8 @@ TEST(ExecutorGet, StringValue)
 
 TEST(ExecutorGet, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::get, {Value{"a"}}}, store), "_");
 }
@@ -78,7 +86,8 @@ TEST(ExecutorGet, MissingKey)
 
 TEST(ExecutorDel, ExistingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":1");
@@ -86,7 +95,8 @@ TEST(ExecutorDel, ExistingKey)
 
 TEST(ExecutorDel, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::del, {Value{"a"}}}, store), ":0");
 }
@@ -95,7 +105,8 @@ TEST(ExecutorDel, MissingKey)
 
 TEST(ExecutorExists, ExistingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{1});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":1");
@@ -103,7 +114,8 @@ TEST(ExecutorExists, ExistingKey)
 
 TEST(ExecutorExists, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::exists, {Value{"a"}}}, store), ":0");
 }
@@ -112,7 +124,8 @@ TEST(ExecutorExists, MissingKey)
 
 TEST(ExecutorType, IntValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{5});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "+int");
@@ -120,7 +133,8 @@ TEST(ExecutorType, IntValue)
 
 TEST(ExecutorType, StringValue)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"hello"});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "+string");
@@ -128,7 +142,8 @@ TEST(ExecutorType, StringValue)
 
 TEST(ExecutorType, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::type, {Value{"a"}}}, store), "_");
 }
@@ -136,7 +151,8 @@ TEST(ExecutorType, MissingKey)
 // TYPE only reads: it must not create the key the way INCR/DECR do
 TEST(ExecutorType, MissingKeyNotCreated)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     Executor::execute(Command{Keyword::type, {Value{"a"}}}, store);
 
     EXPECT_FALSE(store.exists(Value{"a"}));
@@ -146,7 +162,8 @@ TEST(ExecutorType, MissingKeyNotCreated)
 
 TEST(ExecutorIncr, ExistingInt)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{2});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":3");
@@ -154,7 +171,8 @@ TEST(ExecutorIncr, ExistingInt)
 
 TEST(ExecutorIncr, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), ":1");
 }
@@ -162,7 +180,8 @@ TEST(ExecutorIncr, MissingKey)
 // the store's error is not caught by the executor; handle_client turns it into the -ERR reply
 TEST(ExecutorIncr, StringValueThrows)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{"4"});
 
     EXPECT_ERROR(Executor::execute(Command{Keyword::incr, {Value{"a"}}}, store), Error_code::store_value_not_integer);
@@ -172,7 +191,8 @@ TEST(ExecutorIncr, StringValueThrows)
 
 TEST(ExecutorDecr, ExistingInt)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     store.set(Value{"a"}, Value{3});
 
     EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":2");
@@ -180,7 +200,8 @@ TEST(ExecutorDecr, ExistingInt)
 
 TEST(ExecutorDecr, MissingKey)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
 
     EXPECT_EQ(Executor::execute(Command{Keyword::decr, {Value{"a"}}}, store), ":-1");
 }
@@ -192,7 +213,8 @@ TEST(ExecutorDecr, MissingKey)
 // this throw is the runtime backstop for num_keywords (or any out-of-range Keyword value).
 TEST(ExecutorErrors, UnimplementedKeywordThrows)
 {
-    Store store{};
+    const Temp_aof aof{};
+    Store store{aof.path()};
     const Command cmd{Keyword::num_keywords, {}};
 
     EXPECT_ERROR(Executor::execute(cmd, store), Error_code::executor_not_implemented);

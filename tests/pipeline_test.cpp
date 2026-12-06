@@ -4,6 +4,7 @@
 #include "../src/store/store.h"     // Store
 #include "../src/types/error.h"     // Error_code
 #include "expect_error.h"           // EXPECT_ERROR
+#include "temp_aof.h"               // Temp_aof
 
 #include <gtest/gtest.h> // testing::Test, TEST_F, ASSERT_EQ, EXPECT_EQ
 
@@ -19,7 +20,8 @@ namespace
     class PipelineReadme : public testing::Test
     {
     protected:
-        Store m_store{};
+        Temp_aof m_aof{}; // declared before m_store, so the file outlives the store writing to it
+        Store m_store{m_aof.path()};
 
         std::string run(std::string_view line)
         {
