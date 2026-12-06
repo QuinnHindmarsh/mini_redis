@@ -4,9 +4,10 @@
 
 #include <gtest/gtest.h> // TEST, EXPECT_EQ, ASSERT_EQ
 
-#include <atomic>  // std::atomic
-#include <cstddef> // std::size_t, std::ptrdiff_t
-#include <latch>   // std::latch
+#include <atomic>    // std::atomic
+#include <cstddef>   // std::size_t, std::ptrdiff_t
+#include <latch>     // std::latch
+#include <stdexcept> // std::runtime_error
 #include <vector>
 
 // Every test reads its results AFTER the pool's scope ends. The destructor joins every worker,
@@ -105,6 +106,21 @@ TEST(ThreadPool, WorkersRunJobsAtTheSameTime)
         }
     }
     EXPECT_EQ(finished, worker_count);
+}
+
+// An exception escaping a thread's function calls std::terminate. The pool catches it instead,
+// so the worker survives and goes on to the next job (the error is printed to std::cerr).
+TEST(ThreadPool, JobThatThrowsDoesNotStopWorker)
+{
+    std::atomic<int> count{0};
+    {
+        Thread_pool pool{1}; // one worker, so the second job only runs if that worker survived the first
+        pool.submit([]
+                    { throw std::runtime_error{"job failed on purpose"}; });
+        pool.submit([&count]
+                    { ++count; });
+    }
+    EXPECT_EQ(count, 1);
 }
 
 // SOMEDAY: no test for a job that submits another job. It works while the pool is running, but once the

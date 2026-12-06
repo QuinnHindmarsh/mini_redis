@@ -29,6 +29,10 @@ public:
 private:
     void worker_loop();
 
+    // Wakes every worker, lets them finish the queued jobs, then joins them.
+    // Only joins the threads in m_workers, so it is also safe when the constructor failed partway.
+    void stop_and_join();
+
     std::vector<std::thread> m_workers;
     std::queue<std::move_only_function<void()>> m_jobs; // guarded by m_mutex
     std::mutex m_mutex;

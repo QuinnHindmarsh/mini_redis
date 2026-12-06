@@ -3,39 +3,14 @@
 
 #include <condition_variable> // std::condition_variable::notify_one, notify_all, wait
 #include <cstddef>            // std::size_t
+#include <exception>          // std::exception
 #include <functional>         // std::move_only_function
+#include <iostream>           // std::cerr
 #include <mutex>              // std::mutex, std::lock_guard, std::unique_lock
 #include <queue>              // std::queue::push, front, pop. SOMEDAY: replace with my own RB
 #include <thread>             // std::thread, std::thread::join
 #include <utility>            // std::move
 #include <vector>
-
-/* SOMEDAY: (after main handles errors)
-
-problem:
-1	Threads 1-4 start and go to sleep in wait
-2	Building thread 5 throws std::system_error
-3	The exception leaves the constructor, so ~Thread_pool() is skipped
-4	Members are destroyed: m_cv and m_mutex go first, while 4 threads are still sleeping on them
-5	m_workers is destroyed, and ~thread on joinable thread 1 calls std::terminate
-
-pseudocode:
-private: stop_and_join()
-    lock; m_stop = true; unlock
-    notify_all
-    join every thread in m_workers
-
-constructor:
-    reserve
-    try
-        loop: emplace_back threads
-    catch (...)                // any exception at all
-        stop_and_join()        // only joins the threads that did start
-        throw;                 // a bare throw; rethrows the SAME exception unchanged
-
-destructor:
-    stop_and_join()
-*/
 
 // public
 Thread_pool::Thread_pool(std::size_t thread_count)
@@ -47,25 +22,26 @@ Thread_pool::Thread_pool(std::size_t thread_count)
 
     m_workers.reserve(thread_count);
 
-    for (std::size_t i{0}; i < thread_count; ++i)
+    // Starting a thread can throw std::system_error (e.g. the OS is out of threads). If thread 5 fails, threads 1-4
+    // are already running and sleeping on m_cv. The destructor never runs for a constructor that threw, so without
+    // this catch the members are destroyed under those threads, and ~thread on a joinable thread calls std::terminate.
+    try
     {
-        m_workers.emplace_back(&Thread_pool::worker_loop, this);
+        for (std::size_t i{0}; i < thread_count; ++i)
+        {
+            m_workers.emplace_back(&Thread_pool::worker_loop, this);
+        }
+    }
+    catch (...) // any exception at all
+    {
+        stop_and_join(); // joins only the threads that did start
+        throw;           // a bare throw rethrows the same exception, unchanged
     }
 }
 
 Thread_pool::~Thread_pool()
 {
-    { // lock scope
-        std::lock_guard lock{m_mutex};
-        m_stop = true;
-    }
-
-    m_cv.notify_all();
-
-    for (std::thread &t : m_workers)
-    {
-        t.join();
-    }
+    stop_and_join();
 }
 
 void Thread_pool::submit(std::move_only_function<void()> job)
@@ -106,8 +82,35 @@ void Thread_pool::worker_loop()
 
         if (job)
         {
-            // SOON: catch errors.
-            job();
+            // An exception escaping a thread's function calls std::terminate, killing the whole server.
+            // Catch it here so one failed job only costs that job; the worker moves on to the next one.
+            try
+            {
+                job();
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "thread pool: a job threw: " << e.what() << '\n';
+            }
+            catch (...)
+            {
+                std::cerr << "thread pool: a job threw a non-standard exception" << '\n';
+            }
         }
+    }
+}
+
+void Thread_pool::stop_and_join()
+{
+    { // lock scope
+        std::lock_guard lock{m_mutex};
+        m_stop = true;
+    }
+
+    m_cv.notify_all();
+
+    for (std::thread &t : m_workers)
+    {
+        t.join();
     }
 }
