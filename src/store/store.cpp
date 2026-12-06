@@ -1,5 +1,5 @@
 #include "store.h"
-#include "../flush/aof_writer.h" // Aof_writer::push
+#include "../flush/aof_writer.h" // Aof_writer, Aof_writer::push
 #include "../types/error.h"      // Error, Error_code
 #include "../types/value.h"      // Value, Value_or_null, Value_util::Value_type, Value_util::to_string, Value_util::to_value_type, Value_util::value_to_value_or_null
 
@@ -42,10 +42,9 @@ void Store::set(Value key, Value val)
 
     std::lock_guard lock{mutex};
     // map[key] only copies key when it inserts a new entry, so overwriting an existing key costs no key copy.
-    // The AOF entry then takes key by move.
+    // val is copied into the map; the AOF entry then takes both key and val by move.
     map[key] = val;
-    // SOON: value_to_value_or_null takes const Value &, so this copies val a second time. A Value && overload would let val be moved here.
-    m_writer.push({std::move(key), Value_util::value_to_value_or_null(val)}, shard_num);
+    m_writer.push({std::move(key), Value_util::value_to_value_or_null(std::move(val))}, shard_num);
 }
 
 bool Store::del(Value key)
@@ -87,13 +86,13 @@ Value_util::Value_type Store::type(const Value &key) const
     return Value_util::to_value_type(itr->second);
 }
 
-// No need to acquire lock - It happens in increment_by()
+// No need to acquire the lock: it happens in increment_by()
 int64_t Store::incr(Value key)
 {
     return increment_by(std::move(key), 1);
 }
 
-// No need to acquire lock - It happens in increment_by()
+// No need to acquire the lock: it happens in increment_by()
 int64_t Store::decr(Value key)
 {
     return increment_by(std::move(key), -1);

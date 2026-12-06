@@ -1,7 +1,7 @@
 #pragma once
-#include "../core/config.h"      // Config::SHARD_COUNT
+#include "../core/config.h"      // Config::AOF_PATH, Config::SHARD_COUNT
 #include "../flush/aof_writer.h" // Aof_writer
-#include "../types/value.h"       // Value, Value_or_null, Value_util::Value_type
+#include "../types/value.h"      // Value, Value_or_null, Value_util::Value_type
 
 #include <array>         // std::array
 #include <cstddef>       // std::size_t

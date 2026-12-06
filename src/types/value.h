@@ -3,7 +3,7 @@
 #include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v, std::decay_t
-#include <utility>     // std::unreachable
+#include <utility>     // std::move, std::unreachable
 #include <variant>     // std::variant, std::monostate, std::visit
 
 using Value = std::variant<int64_t, std::string>;
@@ -34,10 +34,10 @@ namespace Value_util
         string,
     };
 
-    // for hiding
-    // SOMDAY: an unnamed namespace in a header gives every .cpp that includes it its own copy of these lambdas, so the
-    //       inline functions below differ between .cpp files (technically an ODR violation). A named `detail` namespace hides them just as well.
-    namespace
+    // Helpers for the functions below; not meant to be used directly.
+    // A named namespace, not an unnamed one: an unnamed namespace in a header gives every .cpp its own copy of these
+    // lambdas, so the inline functions below would differ between .cpp files (an ODR violation).
+    namespace detail
     {
         inline constexpr auto to_string_lambda{
             [](const auto &x) -> std::string
@@ -117,24 +117,24 @@ namespace Value_util
 
     inline std::string to_string(const Value &v)
     {
-        return std::visit(to_string_lambda, v);
+        return std::visit(detail::to_string_lambda, v);
     }
 
     inline std::string to_string(const Value_or_null &v)
     {
-        return std::visit(to_string_lambda, v);
+        return std::visit(detail::to_string_lambda, v);
     }
 
     // Formats a value as it would be typed in a request, so the lexer reads it back unchanged.
     // Strings are always quoted, with \ -> \\ and " -> \" escaped. Ints are :n, null is _.
     inline std::string to_request_string(const Value &v)
     {
-        return std::visit(to_request_string_lambda, v);
+        return std::visit(detail::to_request_string_lambda, v);
     }
 
     inline std::string to_request_string(const Value_or_null &v)
     {
-        return std::visit(to_request_string_lambda, v);
+        return std::visit(detail::to_request_string_lambda, v);
     }
 
     inline Value_or_null value_to_value_or_null(const Value &v)
@@ -143,14 +143,22 @@ namespace Value_util
                           { return Value_or_null{x}; }, v);
     }
 
+    // For a Value the caller no longer needs: a string is moved into the result instead of copied.
+    inline Value_or_null value_to_value_or_null(Value &&v)
+    {
+        // visiting an rvalue variant passes x as an rvalue reference, so std::move(x) moves the held value out
+        return std::visit([](auto &&x)
+                          { return Value_or_null{std::move(x)}; }, std::move(v));
+    }
+
     inline Value_type to_value_type(const Value &v)
     {
-        return std::visit(to_value_type_lambda, v);
+        return std::visit(detail::to_value_type_lambda, v);
     }
 
     inline Value_type to_value_type(const Value_or_null &v)
     {
-        return std::visit(to_value_type_lambda, v);
+        return std::visit(detail::to_value_type_lambda, v);
     }
 
     // No default: so -Wswitch -Werror fails the build if a new Value_type isn't handled here.
