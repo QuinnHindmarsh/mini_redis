@@ -39,7 +39,7 @@
 - [X] Fragment map so multiple threads can access the map simultaneously - 5/12
 - [x] Check it supports multiple clients simultaneously - 2/12
 
-### AOF writer
+### AOF writer - 6/12
 - [x] Make design decisions/write docs. - 5/12
     - [x] High level structure
     - [x] What to log/format to log. 
@@ -49,9 +49,17 @@
 - [x] Implement AOF writer (writing only)  - 6/12
 - [x] Test AOF writer - 6/12
 - [x] Decide how to restore on startup - 6/12
-- [ ] Implement AOF reader
-- [ ] Auto restore on startup
+- [x] Implement AOF reader - 6/12
+- [x] Auto restore on startup - 6/12
 - [X] AOF reader tests - 6/12
+
+### Misc/cleanups
+- [ ] Handle exit. add server.stop, ensure evrything deconstrutcts properly 
+- [ ] fix e2e tests as these leak currently
+- [ ] Ensure everything that needs tests has tests
+- [ ] handle errors correctly in aof reader/writer.
+- [ ] check for any other areas that need to throw errors that arnt currently
+- [ ] gracefully handle errors instead of simply crashing
 
 ## Code structure 
 ```
