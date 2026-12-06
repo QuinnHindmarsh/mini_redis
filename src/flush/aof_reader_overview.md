@@ -7,6 +7,9 @@
 - As only valid commands are logged each command outputed from here is valid without needing to use the parser/lexer. 
 - As each write commmmand can be represented by a set, we can convert all commands to set. 
 
+SOON: 
+- NOTE: _ is the expection to set. It is actually returned as "del :key", as set can not take in ":key _". updat the other docs
+
 ## Strech goals
 - As this log file only grows it doesnt scale amazingly (O(n) still)
 - Its possible operations could be "flattened" reducing the amount of commands needed to be ran. 

@@ -1,21 +1,18 @@
 #include "../src/core/config.h"      // Config::SHARD_COUNT
 #include "../src/flush/aof_writer.h" // Aof_writer
 #include "../src/types/value.h"      // Value, Value_or_null
+#include "temp_aof.h"                // Temp_aof, read_file
 
-#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE, testing::UnitTest
+#include <gtest/gtest.h> // TEST, EXPECT_EQ, EXPECT_TRUE
 
-#include <unistd.h> // getpid
-
-#include <chrono>       // std::chrono::milliseconds, std::chrono::steady_clock
-#include <cstddef>      // std::size_t, std::ptrdiff_t
-#include <cstdint>      // std::int64_t
-#include <filesystem>   // std::filesystem::path, std::filesystem::temp_directory_path, std::filesystem::remove
-#include <fstream>      // std::ifstream, std::ofstream
-#include <iterator>     // std::istreambuf_iterator
-#include <latch>        // std::latch
-#include <string>       // std::string, std::getline, std::to_string
-#include <system_error> // std::error_code
-#include <thread>       // std::thread, std::this_thread::sleep_for
+#include <chrono>     // std::chrono::milliseconds, std::chrono::steady_clock
+#include <cstddef>    // std::size_t, std::ptrdiff_t
+#include <cstdint>    // std::int64_t
+#include <filesystem> // std::filesystem::path
+#include <fstream>    // std::ifstream, std::ofstream
+#include <latch>      // std::latch
+#include <string>     // std::string, std::getline, std::to_string
+#include <thread>     // std::thread, std::this_thread::sleep_for
 #include <unordered_map>
 #include <vector>
 
@@ -23,42 +20,6 @@
 
 namespace
 {
-    // A fresh AOF path for one test, deleted when the test ends (RAII), so no test touches logs/operations.aof.
-    // Named after the test, plus the pid so the normal and TSan test binaries can run at the same time.
-    class Temp_aof
-    {
-    public:
-        Temp_aof()
-            : m_path{std::filesystem::temp_directory_path() /
-                     ("mini_redis_" + std::string{testing::UnitTest::GetInstance()->current_test_info()->name()} +
-                      "_" + std::to_string(getpid()) + ".aof")}
-        {
-            std::filesystem::remove(m_path); // left over from an earlier run that crashed
-        }
-
-        // The error_code overload never throws: a throw from a destructor would call std::terminate.
-        ~Temp_aof()
-        {
-            std::error_code ignored{};
-            std::filesystem::remove(m_path, ignored);
-        }
-
-        Temp_aof(const Temp_aof &) = delete;
-        Temp_aof &operator=(const Temp_aof &) = delete;
-
-        const std::filesystem::path &path() const { return m_path; }
-
-    private:
-        std::filesystem::path m_path;
-    };
-
-    // The whole file, byte for byte. Empty if the file doesn't exist.
-    std::string read_file(const std::filesystem::path &path)
-    {
-        std::ifstream file{path, std::ios::binary};
-        return std::string{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
-    }
-
     // Every line of the file, without its '\n'.
     std::vector<std::string> read_lines(const std::filesystem::path &path)
     {
