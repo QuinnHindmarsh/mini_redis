@@ -11,8 +11,7 @@
 
 ## Progress/current state
 
-### TODO: 
-- [ ] Add the AOF writer 
+
 
 
 ### Understanding the basics of sockets: 
