@@ -27,7 +27,7 @@ namespace Parser
                 throw Error{Error_code::parser_missing_keyword};
             }
 
-            for (std::size_t i = 1; i < tokens.size(); ++i)
+            for (std::size_t i{1}; i < tokens.size(); ++i)
             {
                 if (!std::holds_alternative<Value>(tokens[i]))
                 {

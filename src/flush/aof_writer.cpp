@@ -1,20 +1,24 @@
 #include "aof_writer.h"
+#include "../types/fd.h"    // Fd
 #include "../types/value.h" // Value_util::to_request_string
 
-#include <fcntl.h>  // open, O_* flags
-#include <unistd.h> // write, fdatasync, close
+#include <fcntl.h>     // open, O_* flags
+#include <sys/types.h> // ssize_t
+#include <unistd.h>    // write, fdatasync
 
+#include <array>
 #include <cassert> // assert
 #include <cerrno>  // errno, EINTR
 #include <chrono>  // std::chrono::steady_clock, std::chrono::seconds, std::chrono::milliseconds
 #include <cstddef> // std::size_t
-#include <cstdio>  // std::perror, std::fprintf
+#include <cstdio>  // std::perror, std::fprintf, stderr
 #include <deque>
 #include <filesystem> // std::filesystem::create_directories, std::filesystem::path
 #include <mutex>      // std::lock_guard
+#include <string>
 #include <string_view>
 #include <system_error> // std::error_code
-#include <thread>       // std::this_thread::sleep_for
+#include <thread>       // std::thread, std::this_thread::sleep_for
 #include <utility>      // std::move
 #include <vector>
 
@@ -75,13 +79,12 @@ void Aof_writer::drain_queues()
             m_buffer.push_back(std::move(dq.front()));
             dq.pop_front();
         }
-        dq.clear();
     }
 }
 
 void Aof_writer::write_all(std::string_view data)
 {
-    // enforces in  dev that m_dirty() is set to true before calling.
+    // Enforces in dev builds that m_dirty is set to true before calling.
     assert(m_dirty && "Set m_dirty to true before calling .write_all()");
 
     while (!data.empty())
@@ -91,20 +94,22 @@ void Aof_writer::write_all(std::string_view data)
         {
             if (errno == EINTR)
                 continue;
-            // doesnt havnt a crash yet
+            // TODO: on any error other than EINTR this falls through to remove_prefix(size_t(-1)), which is UB
+            //       (e.g. disk full, or open() failed so m_fd is -1). Return or break here until error handling is decided.
             std::perror("write");
         }
         data.remove_prefix(static_cast<std::size_t>(written));
     }
 }
+
 void Aof_writer::write_buffer()
 {
-    if (m_buffer.size() != 0)
+    if (!m_buffer.empty())
     {
         m_dirty = true;
     }
 
-    for (operation &op : m_buffer)
+    for (const operation &op : m_buffer)
     {
         m_out = Value_util::to_request_string(op.first) + ' ' + Value_util::to_request_string(op.second) + '\n';
         write_all(m_out);
@@ -137,7 +142,7 @@ void Aof_writer::run()
         m_buffer.clear(); // Leaves capacity unchanged
     }
 
-    // records the remaining elements when m_stop is set to true. Imo in this scinareo this is cleaner then any predicate I could use.
+    // records the remaining elements when m_stop is set to true. Imo in this scenario this is cleaner than any predicate I could use.
     drain_queues();
     write_buffer();
     sync();

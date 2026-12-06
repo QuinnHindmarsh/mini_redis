@@ -15,7 +15,7 @@
 #include <array>
 #include <cerrno>   // errno, EINTR
 #include <cstddef>  // std::size_t
-#include <cstdio>   // perror
+#include <cstdio>   // std::perror
 #include <iostream> // std::cout (debugging)
 #include <string>
 #include <string_view>
@@ -36,7 +36,7 @@ namespace
             {
                 if (errno == EINTR)
                     continue; // interrupted by a signal before sending anything: retry
-                perror("send");
+                std::perror("send");
                 return false;
             }
             // drop the bytes that were sent; the next send starts from the first unsent byte
@@ -64,7 +64,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
         {
             if (errno == EINTR)
                 continue;
-            perror("recv");
+            std::perror("recv");
             break;
         }
 
@@ -85,7 +85,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                 }
                 catch (const Error &e)
                 {
-                    // e.g. "-ERR LEXER006 unknown keyword: GETS"
+                    // e.g. "-ERR LEXER006 Unknown keyword: GETS"
                     message_sent = send_all(client_fd, std::string{"-ERR "} + e.what() + '\n');
                 }
                 catch (...)
@@ -100,7 +100,6 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                     break;
                 }
             }
-
             else
             {
                 current_message.push_back(c);
@@ -109,7 +108,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                 {
                     // SOMEDAY: perror appends strerror(errno), but nothing set errno here, so it prints an unrelated
                     //       message; std::cerr fits. Also decide whether the client gets an -ERR reply before disconnect.
-                    perror("Line longer than max was sent by client - causing a forceful disconnect");
+                    std::perror("Line longer than max was sent by client - causing a forceful disconnect");
                     break;
                 }
             }

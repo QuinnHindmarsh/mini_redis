@@ -38,7 +38,7 @@ destructor:
 */
 
 // public
-Thread_pool::Thread_pool(std::size_t thread_count) // thread_count defaults to 12 as seen in .h
+Thread_pool::Thread_pool(std::size_t thread_count)
 {
     if (thread_count == 0)
     {

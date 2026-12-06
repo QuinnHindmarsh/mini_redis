@@ -4,15 +4,15 @@
 #include "../types/value.h" // Value, Value_or_null
 
 #include <array>
-#include <atomic> // std::atomic
-#include <chrono> // std::chrono::steady_clock
-#include <cstddef> // std::size_t
+#include <atomic>     // std::atomic
+#include <chrono>     // std::chrono::steady_clock
+#include <cstddef>    // std::size_t
 #include <deque>
 #include <filesystem> // std::filesystem::path
-#include <mutex> // std::mutex
+#include <mutex>      // std::mutex
 #include <string>
 #include <string_view>
-#include <thread> // std::thread
+#include <thread>  // std::thread
 #include <utility> // std::pair
 #include <vector>
 
@@ -53,7 +53,7 @@ private:
     // writes all elements into the page cache
     void write_buffer();
 
-    // syncs everything in the page cache with the disk. No checks of m_next_sync.
+    // syncs everything in the page cache with the disk. No checks of m_next_fsync.
     void sync();
 
     void run();

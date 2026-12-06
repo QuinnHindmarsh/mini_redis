@@ -7,5 +7,4 @@
 namespace Lexer
 {
     std::vector<Token> tokenise(std::string_view input);
-
 }
