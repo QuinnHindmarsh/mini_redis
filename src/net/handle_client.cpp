@@ -46,8 +46,8 @@ namespace
     }
 }
 
-// client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
-void Handle_client::handle_client(Fd client_fd, Store &store)
+// client_fd is borrowed: the caller (Server::run's client job) removes it from the server's client list before closing it.
+void Handle_client::handle_client(const Fd &client_fd, Store &store)
 {
     std::array<char, Config::RECV_BUFFER_SIZE> buffer{};
     std::string current_message{};
