@@ -37,9 +37,13 @@ enum class Error_code
     server_setsockopt_failed,
     server_bind_failed,
     server_listen_failed,
+    server_getsockname_failed,
 
     // Thread pool
     thread_pool_zero_workers,
+
+    // Client connection
+    client_line_too_long,
 
     // Not a real code: the number of codes. Must stay last.
     count,
@@ -89,9 +93,14 @@ namespace Error_util
             return "SERVER003";
         case Error_code::server_listen_failed:
             return "SERVER004";
+        case Error_code::server_getsockname_failed:
+            return "SERVER005";
 
         case Error_code::thread_pool_zero_workers:
             return "THREAD001";
+
+        case Error_code::client_line_too_long:
+            return "CLIENT001";
 
         case Error_code::count:
             break; // not a real code
@@ -140,9 +149,14 @@ namespace Error_util
             return "Could not bind the listening socket to the port";
         case Error_code::server_listen_failed:
             return "Could not start listening on the socket";
+        case Error_code::server_getsockname_failed:
+            return "Could not read the listening socket's port";
 
         case Error_code::thread_pool_zero_workers:
             return "The thread pool must contain at least 1 worker";
+
+        case Error_code::client_line_too_long:
+            return "Request line is longer than the maximum";
 
         case Error_code::count:
             break; // not a real code

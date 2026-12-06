@@ -5,7 +5,7 @@
 #include "../store/execute.h"   // Executor::execute
 #include "../store/store.h"     // Store
 #include "../types/command.h"   // Command
-#include "../types/error.h"     // Error
+#include "../types/error.h"     // Error, Error_code
 #include "../types/fd.h"        // Fd
 #include "../types/token.h"     // Token
 
@@ -16,8 +16,8 @@
 #include <cerrno>   // errno, EINTR
 #include <cstddef>  // std::size_t
 #include <cstdio>   // std::perror
-#include <iostream> // std::cout (debugging)
-#include <string>
+#include <iostream> // std::cout (debugging), std::cerr
+#include <string>   // std::string, std::to_string
 #include <string_view>
 #include <vector>
 
@@ -46,8 +46,8 @@ namespace
     }
 }
 
-// client_fd is taken by value: the caller moves ownership in, and it is closed when this function returns or throws.
-void Handle_client::handle_client(Fd client_fd, Store &store)
+// client_fd is only borrowed: Server's job owns it, so it can stop tracking the descriptor before closing it.
+void Handle_client::handle_client(const Fd &client_fd, Store &store)
 {
     std::array<char, Config::RECV_BUFFER_SIZE> buffer{};
     std::string current_message{};
@@ -97,7 +97,7 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
                 if (!message_sent)
                 {
                     std::cout << "client disconnected" << '\n';
-                    break;
+                    return; // return, not break: break would only leave the for loop, and the while loop would recv again
                 }
             }
             else
@@ -106,10 +106,16 @@ void Handle_client::handle_client(Fd client_fd, Store &store)
 
                 if (current_message.size() > Config::MAX_LINE)
                 {
-                    // SOMEDAY: perror appends strerror(errno), but nothing set errno here, so it prints an unrelated
-                    //       message; std::cerr fits. Also decide whether the client gets an -ERR reply before disconnect.
-                    std::perror("Line longer than max was sent by client - causing a forceful disconnect");
-                    break;
+                    // README: a longer line gets -ERR and the connection is closed.
+                    // e.g. "-ERR CLIENT001 Request line is longer than the maximum: 16384 bytes"
+                    // SOMEDAY: best effort only. If more of the line is still unread when the socket closes, Linux
+                    //       resets the connection (RST) instead of closing it normally, and a client that is still
+                    //       sending may never read this -ERR (seen with 8 MB lines, not with 200 KB ones). Fix:
+                    //       shutdown(SHUT_WR) after the send, then recv and discard until 0, with a cap on bytes or time.
+                    std::cerr << "client sent a line longer than " << Config::MAX_LINE << " bytes: disconnecting it" << '\n';
+                    const Error e{Error_code::client_line_too_long, std::to_string(Config::MAX_LINE) + " bytes"};
+                    send_all(client_fd, std::string{"-ERR "} + e.what() + '\n'); // disconnecting either way, so the result doesn't matter
+                    return;
                 }
             }
         }

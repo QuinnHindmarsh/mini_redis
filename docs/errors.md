@@ -1,7 +1,7 @@
 # Error codes
 
 Every error the server throws is an `Error` (`src/types/error.h`) carrying an `Error_code`.
-Codes are `AREA` + a three digit number, numbered from 001 within each area.
+Codes are `AREA` + a three-digit number, numbered from 001 within each area.
 
 - The client sees: `-ERR <CODE> <reason>[: <detail>]`, e.g. `-ERR LEXER006 Unknown keyword: GETS`
 - Detail is optional context: the offending token for most lexer errors, the OS error text for server errors.
@@ -62,6 +62,7 @@ Thrown while starting up, never sent to a client. The detail is the OS's text fo
 | SERVER002 | `server_setsockopt_failed` | Could not set the listening socket's options | invalid option (a code bug) |
 | SERVER003 | `server_bind_failed` | Could not bind the listening socket to the port | port already in use ("Address already in use") |
 | SERVER004 | `server_listen_failed` | Could not start listening on the socket | rare; socket in a bad state |
+| SERVER005 | `server_getsockname_failed` | Could not read the listening socket's port | rare; socket in a bad state |
 
 ## Thread pool (`src/net/thread_pool.cpp`)
 
@@ -70,3 +71,11 @@ Thrown by the `Thread_pool` constructor, never sent to a client.
 | Code | Enum | Reason | Typical cause |
 |------|------|--------|---------------|
 | THREAD001 | `thread_pool_zero_workers` | The thread pool must contain at least 1 worker | `Thread_pool{0}` (a code bug; `thread_count` is a `std::size_t`, so negative values can't be passed) |
+
+## Client (`src/net/handle_client.cpp`)
+
+Sent to the client just before the server closes its connection. The detail is the limit, `Config::MAX_LINE`.
+
+| Code | Enum | Reason | Typical cause |
+|------|------|--------|---------------|
+| CLIENT001 | `client_line_too_long` | Request line is longer than the maximum | more than 16 KiB sent with no `\n` |
