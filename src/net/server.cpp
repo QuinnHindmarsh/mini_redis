@@ -11,7 +11,7 @@
 
 #include <cerrno>       // errno
 #include <cstdint>      // uint16_t
-#include <cstdio>       // perror
+#include <cstdio>       // std::perror
 #include <system_error> // std::generic_category
 #include <utility>      // std::move
 
@@ -44,7 +44,7 @@ void Server::run()
 
         if (!client.is_valid())
         {
-            perror("accept");
+            std::perror("accept");
             continue;
         }
         m_pool.submit(
@@ -67,7 +67,7 @@ void Server::initialise_listener(uint16_t port)
     sockaddr_in server_address{};
     server_address.sin_family = AF_INET; // IPv4
     // htons = host-to-network-short
-    // htonl = host to network long
+    // htonl = host-to-network-long
     // both just ensure endianness is correct (e.g. converts to big-endian)
     server_address.sin_port = htons(port);
     server_address.sin_addr.s_addr = htonl(INADDR_ANY); // accept connections from any interface (Wi-Fi, localhost, Ethernet etc.)

@@ -37,9 +37,9 @@ private:
     // hash & SHARD_MASK == hash % SHARD_COUNT only because config.h asserts SHARD_COUNT is a power of 2
     static constexpr std::size_t SHARD_MASK{Config::SHARD_COUNT - 1};
 
-    // m_maps[i] is guarded by m_mutexs[i]. Mutable so the locks can be taken inside const methods.
+    // m_maps[i] is guarded by m_mutexes[i]. Mutable so the locks can be taken inside const methods.
     std::array<std::unordered_map<Value, Value>, Config::SHARD_COUNT> m_maps{};
-    mutable std::array<std::mutex, Config::SHARD_COUNT> m_mutexs{};
+    mutable std::array<std::mutex, Config::SHARD_COUNT> m_mutexes{};
     Aof_writer m_writer;
 
     std::size_t get_shard_num(const Value &key) const;

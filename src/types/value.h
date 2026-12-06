@@ -35,6 +35,8 @@ namespace Value_util
     };
 
     // for hiding
+    // SOMDAY: an unnamed namespace in a header gives every .cpp that includes it its own copy of these lambdas, so the
+    //       inline functions below differ between .cpp files (technically an ODR violation). A named `detail` namespace hides them just as well.
     namespace
     {
         inline constexpr auto to_string_lambda{

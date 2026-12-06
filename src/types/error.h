@@ -140,6 +140,7 @@ namespace Error_util
             return "Could not bind the listening socket to the port";
         case Error_code::server_listen_failed:
             return "Could not start listening on the socket";
+
         case Error_code::thread_pool_zero_workers:
             return "The thread pool must contain at least 1 worker";
 
@@ -166,7 +167,7 @@ public:
 private:
     Error_code m_code;
 
-    // what() looks like "LEXER006 unknown keyword: GETS"
+    // what() looks like "LEXER006 Unknown keyword: GETS"
     static std::string build_message(Error_code code, std::string_view detail)
     {
         std::string message{Error_util::id(code)};
