@@ -16,16 +16,16 @@
 
 
 ### Understanding the basics of sockets: 
-#### Completed:
+#### Completed: 29/11
 - Single-client blocking PING/PONG server works (tested with nc).
-- Client successfully interacts with the ping/pong server. 29/11/26
+- Client successfully interacts with the ping/pong server.
 
 ### Getting a worker set/get to work end to end, ignoring concurrency and AOF writer
-#### Completed:
-- Set/Get both work end to end over sockets. 1/12/26
+#### Completed: 1/12
+- Set/Get both work end to end over sockets.
 
-### Implement remaining keywords
-- All planned commands implemented - However still no support for AOF writer or concurrency. 2/12/26
+### Implement remaining keywords - Completed 2/12
+- All planned commands implemented - However still no support for AOF writer or concurrency. 
 - [X] PING
 - [X] DEL
 - [X] EXISTS
@@ -33,24 +33,24 @@
 - [X] INCR
 - [X] DECR
 
-### Add concurrency 
+### Add concurrency - Completed 5/12
 - [X] Implement thread_pool - 2/12
 - [X] Integrate thread_pool - works with single thread - 2/12
 - [X] Fragment map so multiple threads can access the map simultaneously - 5/12
 - [x] Check it supports multiple clients simultaniously - 2/12
 
 ### AOF writer
-- [ ] Make design decisions/write docs.
-    - [ ] High level structure
-    - [ ] What to log/format to log. 
-    - [ ] Flush policy 
-- [ ] Design AOF writers interface (writing only)
-- [ ] Integrate interface to store 
-- [ ] implement AOF writer (writing only)
-- [ ] decide how to restore on startup
+- [x] Make design decisions/write docs. - 5/12
+    - [x] High level structure
+    - [x] What to log/format to log. 
+    - [x] Flush policy 
+- [x] Design AOF writers interface (writing only) - 5/12
+- [x] Integrate interface to store - 5/12 
+- [x] Implement AOF writer (writing only)  - 6/12
+- [x] test AOF writer - 6/12
+- [x] decide how to restore on startup - 6/12
 - [ ] implement restore on startup
-- [ ] Tests 
-
+- [ ] test aof reader
 
 ## Code structure 
 ```

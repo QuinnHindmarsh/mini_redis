@@ -26,6 +26,7 @@ using Value_or_null = with_null_t<Value>;
 
 namespace Value_util
 {
+
     enum class Value_type
     {
         none,
@@ -33,28 +34,84 @@ namespace Value_util
         string,
     };
 
-    inline constexpr auto to_string_lambda{
-        [](const auto &x) -> std::string
-        {
-            using T = std::decay_t<decltype(x)>;
+    // for hiding
+    namespace
+    {
+        inline constexpr auto to_string_lambda{
+            [](const auto &x) -> std::string
+            {
+                using T = std::decay_t<decltype(x)>;
 
-            if constexpr (std::is_same_v<T, std::monostate>)
+                if constexpr (std::is_same_v<T, std::monostate>)
+                {
+                    return "_";
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    return "$" + x;
+                }
+                else if constexpr (std::is_same_v<T, int64_t>)
+                {
+                    return ":" + std::to_string(x);
+                }
+                else
+                {
+                    static_assert(false, "unhandled type in value");
+                }
+            }};
+
+        // Like to_string_lambda, but strings are quoted and escaped so the lexer reads them back unchanged.
+        inline constexpr auto to_request_string_lambda{
+            [](const auto &x) -> std::string
             {
-                return "_";
-            }
-            else if constexpr (std::is_same_v<T, std::string>)
+                using T = std::decay_t<decltype(x)>;
+
+                if constexpr (std::is_same_v<T, std::string>)
+                {
+                    std::string out{"$\""};
+                    out.reserve(x.size() + 3); // $, two quotes; escapes may grow it further
+                    for (const char c : x)
+                    {
+                        if (c == '\\' || c == '"')
+                        {
+                            out.push_back('\\');
+                        }
+                        out.push_back(c);
+                    }
+                    out.push_back('"');
+                    return out;
+                }
+                else
+                {
+                    // ints and null are written the same in requests and replies
+                    return to_string_lambda(x);
+                }
+            }};
+
+        inline constexpr auto to_value_type_lambda{
+            [](const auto &x) -> Value_type
             {
-                return "$" + x;
-            }
-            else if constexpr (std::is_same_v<T, int64_t>)
-            {
-                return ":" + std::to_string(x);
-            }
-            else
-            {
-                static_assert(false, "unhandled type in value");
-            }
-        }};
+                using T = std::decay_t<decltype(x)>;
+
+                if constexpr (std::is_same_v<T, std::monostate>)
+                {
+                    return Value_type::none;
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    return Value_type::string;
+                }
+                else if constexpr (std::is_same_v<T, int64_t>)
+                {
+                    return Value_type::int64;
+                }
+                else
+                {
+                    static_assert(false, "unhandled type in value");
+                }
+            }};
+
+    }
 
     inline std::string to_string(const Value &v)
     {
@@ -66,34 +123,23 @@ namespace Value_util
         return std::visit(to_string_lambda, v);
     }
 
+    // Formats a value as it would be typed in a request, so the lexer reads it back unchanged.
+    // Strings are always quoted, with \ -> \\ and " -> \" escaped. Ints are :n, null is _.
+    inline std::string to_request_string(const Value &v)
+    {
+        return std::visit(to_request_string_lambda, v);
+    }
+
+    inline std::string to_request_string(const Value_or_null &v)
+    {
+        return std::visit(to_request_string_lambda, v);
+    }
+
     inline Value_or_null value_to_value_or_null(const Value &v)
     {
         return std::visit([](const auto &x)
                           { return Value_or_null{x}; }, v);
     }
-
-    inline constexpr auto to_value_type_lambda{
-        [](const auto &x) -> Value_type
-        {
-            using T = std::decay_t<decltype(x)>;
-
-            if constexpr (std::is_same_v<T, std::monostate>)
-            {
-                return Value_type::none;
-            }
-            else if constexpr (std::is_same_v<T, std::string>)
-            {
-                return Value_type::string;
-            }
-            else if constexpr (std::is_same_v<T, int64_t>)
-            {
-                return Value_type::int64;
-            }
-            else
-            {
-                static_assert(false, "unhandled type in value");
-            }
-        }};
 
     inline Value_type to_value_type(const Value &v)
     {
