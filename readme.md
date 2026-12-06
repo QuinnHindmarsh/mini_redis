@@ -46,7 +46,7 @@
     - [x] Flush policy 
 - [x] Design AOF writers interface (writing only) - 5/12
 - [x] Integrate interface to store - 5/12 
-- [ ] Implement AOF writer (writing only)  - 6/12
+- [x] Implement AOF writer (writing only)  - 6/12
 - [ ] decide how to restore on startup
 - [ ] implement restore on startup
 - [ ] Tests 
