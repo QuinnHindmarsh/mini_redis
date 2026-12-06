@@ -36,6 +36,10 @@ enum class Error_code
     // AOF reader
     aof_reader_malformed_line,
 
+    // AOF writer
+    aof_writer_write_failed,
+    aof_writer_sync_failed,
+
     // Server
     server_socket_failed,
     server_setsockopt_failed,
@@ -89,6 +93,11 @@ namespace Error_util
 
         case Error_code::aof_reader_malformed_line:
             return "AOF001";
+
+        case Error_code::aof_writer_write_failed:
+            return "AOF002";
+        case Error_code::aof_writer_sync_failed:
+            return "AOF003";
 
         case Error_code::server_socket_failed:
             return "SERVER001";
@@ -145,6 +154,11 @@ namespace Error_util
 
         case Error_code::aof_reader_malformed_line:
             return "AOF line is not of the form <key> <value_or_null>";
+
+        case Error_code::aof_writer_write_failed:
+            return "Could not write to the AOF file";
+        case Error_code::aof_writer_sync_failed:
+            return "Could not sync the AOF file to disk";
 
         case Error_code::server_socket_failed:
             return "Could not create the listening socket";

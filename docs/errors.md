@@ -61,6 +61,15 @@ Thrown by `Aof_reader::to_commands` on startup, never sent to a client. The deta
 |------|------|--------|--------------|
 | AOF001 | `aof_reader_malformed_line` | AOF line is not of the form <key> <value_or_null> | (empty line), `$"a"`, `$"a":1`, `$"a" $b`, a last line cut off mid write |
 
+## AOF writer (`src/flush/aof_writer.cpp`)
+
+Thrown on the writer thread, never sent to a client. Nothing catches them yet, so the process terminates. The detail is the OS's text for `errno`.
+
+| Code | Enum | Reason | Typical cause |
+|------|------|--------|---------------|
+| AOF002 | `aof_writer_write_failed` | Could not write to the AOF file | disk full ("No space left on device"), the file failed to open so the fd is -1 ("Bad file descriptor") |
+| AOF003 | `aof_writer_sync_failed` | Could not sync the AOF file to disk | disk I/O error ("Input/output error") |
+
 ## Server (`src/net/server.cpp`)
 
 Thrown while starting up, never sent to a client. The detail is the OS's text for `errno`.
